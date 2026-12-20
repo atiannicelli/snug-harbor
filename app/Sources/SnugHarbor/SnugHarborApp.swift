@@ -25,11 +25,8 @@ struct SnugHarborApp: App {
                 Button("Check for Updates…") { delegate.env.updater.checkForUpdates() }
                     .disabled(!delegate.env.updater.canCheckForUpdates)
             }
-            // Status holds the most that was in Settings: the background service, this Mac and updates.
-            CommandGroup(replacing: .appSettings) {
-                Button("Settings…") { delegate.showMain(.status) }
-                    .keyboardShortcut(",", modifiers: .command)
-            }
+            // No Settings item: there is nothing left to open. Replacing the group with nothing stops SwiftUI adding one.
+            CommandGroup(replacing: .appSettings) {}
         }
     }
 }
