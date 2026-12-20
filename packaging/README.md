@@ -49,7 +49,7 @@ its approval to the app's signature, which changes with every ad-hoc build.
 
 ```text
 SnugHarbor.app/Contents/
-  Info.plist                       macOS 26, Sparkle feed and key (no LSUIElement: the app is in the Dock and Cmd-Tab)
+  Info.plist                       macOS 26, Sparkle feed and key (no LSUIElement: in the Dock and Cmd-Tab while a window is open)
   MacOS/SnugHarbor                    the app: a normal window, plus a menu bar icon
   MacOS/harbord                   the daemon, with the portal embedded
   MacOS/harbor-helper             the root helper the app calls over XPC

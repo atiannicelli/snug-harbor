@@ -4,8 +4,10 @@
   SnugHarbor.app's Info.plist. build-app.sh fills in CFBundleShortVersionString, CFBundleVersion and SUPublicEDKey.
   With an empty SUPublicEDKey the app runs without Sparkle, which is what local ad-hoc builds want.
 
-  There is deliberately no LSUIElement. That key hides the Dock icon and the Cmd-Tab entry, and made a Spotlight launch
-  look like nothing happened. The menu bar icon is separate (a MenuBarExtra) and stays.
+  There is deliberately no LSUIElement. That key hides the Dock icon and the Cmd-Tab entry for good, and made a Spotlight
+  launch look like nothing happened. Instead the app drops out of the Dock and Cmd-Tab by itself when its last window
+  closes (SnugHarborApp.swift, updateActivationPolicy) and comes back when a window opens. The menu bar icon is separate
+  (a MenuBarExtra) and stays as long as the app runs.
 -->
 <plist version="1.0">
 <dict>
