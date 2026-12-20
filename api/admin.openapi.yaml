@@ -4178,7 +4178,8 @@ components:
         fix_screen:
           description: |
             The Mac app screen where the user does the steps. A check with a `subject` can also open that service,
-            store entry or dock.
+            store entry or dock. `stores` is the Manifest page filtered to stowed or planned items (the app no longer
+            has a separate Stores page); the value is kept so older apps keep working.
           type: [string, 'null']
           enum: [services, stores, storage, sharing, media, photos, null]
         subject:

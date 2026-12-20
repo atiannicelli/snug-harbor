@@ -20,7 +20,7 @@ public final class NoUpdater: AppUpdater {
 }
 
 public enum Screen: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case status, manifest, stores, storage, sharing, seaworthy
+    case status, manifest, media, photos, storage, sharing, seaworthy
 
     public var id: String { rawValue }
 
@@ -28,7 +28,8 @@ public enum Screen: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .status: "Status"
         case .manifest: "Manifest"
-        case .stores: "Stores"
+        case .media: "Media"
+        case .photos: "Photos"
         case .storage: "Storage"
         case .sharing: "Sharing"
         case .seaworthy: "Seaworthy check"
@@ -39,17 +40,13 @@ public enum Screen: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .status: "gauge.with.dots.needle.67percent"
         case .manifest: "square.grid.2x2"
-        case .stores: "shippingbox"
+        case .media: "play.rectangle.on.rectangle"
+        case .photos: "photo.on.rectangle"
         case .storage: "externaldrive"
         case .sharing: "wifi.router"
         case .seaworthy: "checkmark.shield"
         }
     }
-}
-
-/// The tabs of the Settings window.
-public enum SettingsTab: String, Hashable, Sendable {
-    case general, manifest, media, photos, updates, about
 }
 
 /// Everything the scenes share.
@@ -67,13 +64,9 @@ public final class AppEnvironment {
     public let appVersion: String
 
     public var screen: Screen = .status
-    /// The tab the Settings window shows.
-    public var settingsTab: SettingsTab = .general
     /// The stow plan sheet; set it to show a stow plan before anything is stowed.
     public var stowPlan: StowPlanModel?
     public var showOnboarding = false
-    /// Opens the Settings window. The app sets it; previews and snapshots leave it a no-op.
-    @ObservationIgnored public var openSettings: () -> Void = {}
     @ObservationIgnored private var daemonWatch: Task<Void, Never>?
 
     public init(
@@ -106,20 +99,25 @@ public final class AppEnvironment {
         )
     }
 
-    /// Takes the user to where a seaworthy check's steps are done: a screen of the main window, or a Settings tab.
+    /// Takes the user to where a seaworthy check's steps are done: a page of the main window.
     public func open(_ destination: SeaworthyDestination) {
         switch destination {
         case .services: screen = .status
-        case .stores: screen = .stores
+        case .stowed: showStowed()
         case .storage: screen = .storage
         case .sharing: screen = .sharing
-        case .mediaSettings:
-            settingsTab = .media
-            openSettings()
-        case .photosSettings:
-            settingsTab = .photos
-            openSettings()
+        case .media: screen = .media
+        case .photos: screen = .photos
         }
+    }
+
+    /// The Manifest with only what is stowed or planned, whatever category or search was set. That is where an item's
+    /// own actions (resupply, schedule, move, remove) are.
+    public func showStowed() {
+        manifest.filter = .stowedOrPlanned
+        manifest.category = nil
+        manifest.search = ""
+        screen = .manifest
     }
 
     /// Opens the stow plan sheet for `request`.

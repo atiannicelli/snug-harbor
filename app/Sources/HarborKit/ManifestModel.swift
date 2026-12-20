@@ -38,6 +38,22 @@ public final class ManifestModel {
         }
     }
 
+    /// Which items the Manifest lists, on top of the category and the search.
+    public enum Filter: String, CaseIterable, Identifiable, Sendable {
+        case all
+        /// Items that are stowed on a drive, or that the user has staged to add. Staged removals are still stowed.
+        case stowedOrPlanned
+
+        public var id: String { rawValue }
+
+        public var title: String {
+            switch self {
+            case .all: "All items"
+            case .stowedOrPlanned: "Stowed or planned"
+            }
+        }
+    }
+
     public let store: HarborStore
     public private(set) var categories: [Schemas.CategoryInfo] = []
     public private(set) var supplies: [Schemas.SupplySummary] = []
@@ -51,6 +67,8 @@ public final class ManifestModel {
     public var search = ""
     /// Show items that belong to a later phase.
     public var showUnavailable = false
+    /// Whether to list everything, or only what is stowed or planned to be.
+    public var filter: Filter = .all
     public private(set) var picks: [Pick] = []
     public private(set) var removals: [Removal] = []
     /// The drive new items go to; `nil` lets harbord choose the primary drive.
@@ -84,6 +102,7 @@ public final class ManifestModel {
         return supplies.filter { item in
             if item.hidden { return false }
             if let category, item.category != category { return false }
+            if filter == .stowedOrPlanned && !isStowedOrPlanned(item) { return false }
             if !showUnavailable && !item.status.available && item.status.unavailableReason == .laterPhase { return false }
             guard !terms.isEmpty else { return true }
             let haystack = ([item.title, item.summary, item.publisher ?? ""] + (item.tags ?? [])).joined(separator: " ").lowercased()
@@ -111,6 +130,27 @@ public final class ManifestModel {
 
     public func isStowed(_ item: Schemas.SupplySummary) -> Bool {
         !item.status.storeIds.isEmpty
+    }
+
+    /// Stowed (including while it downloads, which already has a store entry), or staged to be added.
+    public func isStowedOrPlanned(_ item: Schemas.SupplySummary) -> Bool {
+        isStowed(item) || isPicked(item.id)
+    }
+
+    /// How many items the "Stowed or planned" filter shows before the category and search narrow it.
+    public var stowedOrPlannedCount: Int {
+        supplies.filter { !$0.hidden && isStowedOrPlanned($0) }.count
+    }
+
+    /// An item's store entries: one for most items, several for one with parameters, such as a map of two regions.
+    public func entries(for item: Schemas.SupplySummary) -> [Schemas.StoreEntry] {
+        let ids = Set(item.status.storeIds)
+        return store.stores.filter { ids.contains($0.id) }.sorted { ($0.label ?? $0.title, $0.id) < ($1.label ?? $1.title, $1.id) }
+    }
+
+    /// How many stowed items failed on their last run, for the sidebar badge.
+    public var failedEntryCount: Int {
+        store.stores.filter { $0.state == .failed }.count
     }
 
     /// Whether the card belongs in the right ("On Snug Harbor") column.

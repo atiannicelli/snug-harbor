@@ -3,8 +3,8 @@ import HarborAPI
 import HarborKit
 import SwiftUI
 
-/// Settings › Photos: Immich's status, Apple's container runtime, the photo library, version switches and backups.
-/// The people who sign in are on the Media tab, which lists their Immich accounts too.
+/// The Photos page: Immich's status, Apple's container runtime, the photo library, version switches and backups.
+/// The people who sign in are on the Media page, which lists their Immich accounts too.
 public struct PhotosSettings: View {
     var env: AppEnvironment
     @State private var drive: String?

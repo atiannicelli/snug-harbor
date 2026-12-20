@@ -177,7 +177,7 @@ Jellyfin answers, `harbord` completes its setup through Jellyfin's own API:
   on the server, and hardware transcoding with VideoToolbox on.
 
 Setup runs again if a step fails or the media drive changes; it repoints the libraries at the folders on the new drive
-and never moves files. Libraries the admin deletes in Jellyfin stay deleted. The **People** list in Settings › Media
+and never moves files. Libraries the admin deletes in Jellyfin stay deleted. The **People** list on the Media page
 creates Jellyfin accounts through the same API, and removing someone turns their account off rather than deleting it,
 so their watch logbook is still there if they're added again. Each person can have accounts in more than one app:
 when Immich is stowed, the same list creates an Immich account with the same password, whose login email is the
@@ -191,7 +191,7 @@ watches the folder itself.
 **Jellyfin upgrades.** Jellyfin rewrites its database when a new version first starts, so `harbord` never switches
 versions with Jellyfin running on its data. Before activating another version it stops Jellyfin and copies its data
 and configuration, with the server files of the version that ran on them, to `<state>/jellyfin-backups/<version>`.
-Only the latest copy is kept. A new major version waits for the admin's approval in Settings › Media. **Roll back**
+Only the latest copy is kept. A new major version waits for the admin's approval on the Media page. **Roll back**
 stops Jellyfin, restores the copy and runs the server files saved with it; every newer version then waits for approval.
 
 **Immich (Phase 3).** Immich officially runs only in containers. `harbord` runs its official arm64 images (server,
@@ -200,7 +200,7 @@ a lightweight VM, without Docker.
 
 - **The runtime.** The manifest pins a release of Apple's signed installer package. `harbor-helper` installs it only
   if its SHA-256 is one the helper itself knows and `pkgutil` reports Apple's Developer ID Installer certificate (team
-  `UPBK2H6LZM`). The admin installs and updates it from Settings › Photos; an update stops Immich first, because the
+  `UPBK2H6LZM`). The admin installs and updates it from the Photos page; an update stops Immich first, because the
   runtime can't be replaced while it runs.
 - **The containers agent.** The runtime registers its services in the caller's per-user launchd domain and answers
   only callers there, so `harbord`, a system daemon, can't drive it directly. Instead it runs itself in `containers`
@@ -215,7 +215,7 @@ a lightweight VM, without Docker.
 - **Secrets.** Postgres and Valkey get random passwords, kept in `<state>/immich`. The Mac itself can reach them on
   the runtime's internal network, so the passwords are required.
 - **Setup.** The first time Immich answers, `harbord` creates its admin account (the password goes to the admin's
-  Keychain from Settings › Photos), points the map at the stowed Overture style when maps are stowed, and turns off
+  Keychain from the Photos page), points the map at the stowed Overture style when maps are stowed, and turns off
   version checks.
 - **Upgrades.** Like Jellyfin's: before switching versions `harbord` dumps the database with `pg_dump`, stops the
   stack and copies the Postgres dock to `<state>/immich-backups/<version>`. A new major version waits for approval
@@ -777,7 +777,8 @@ The result is a list of checks with pass, warn or fail. Each warning or failure 
 - **`steps`** are the things to do, in order. The first is also `fix`, so older clients still show something.
 - **`fix_action`** is a setting `harbor-helper` can apply, which the app offers as **Fix it**.
 - **`fix_screen`** is the app screen where the steps are done, which the app offers as an **Open** button. A check's
-  `subject` is the fallback.
+  `subject` is the fallback. The value `stores` means the Manifest page filtered to stowed or planned items; the name
+  stays so older apps keep working.
 
 The advice lives in one table, `harbord/internal/seaworthy/guide.go`, and is attached to each check as it joins a run,
 so the probes only describe what they found.

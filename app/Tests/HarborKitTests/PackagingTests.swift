@@ -17,8 +17,9 @@ import Testing
     }
 
     @Test func theAppShowsInTheDockAndCmdTab() throws {
-        // LSUIElement makes an "agent" app: no Dock icon, no Cmd-Tab entry, and a Spotlight launch that opens nothing
-        // visible. The menu bar icon is a MenuBarExtra and doesn't need it.
+        // LSUIElement makes an "agent" app for good: no Dock icon, no Cmd-Tab entry, and a Spotlight launch that opens
+        // nothing visible. The app leaves the Dock when its last window closes by switching its activation policy
+        // (AppPresence), which a plist key can't do. The menu bar icon is a MenuBarExtra and doesn't need either.
         let plist = try Self.infoPlist()
         #expect(plist["LSUIElement"] == nil, "LSUIElement hides the app from the Dock and Cmd-Tab")
         #expect(plist["LSBackgroundOnly"] == nil)

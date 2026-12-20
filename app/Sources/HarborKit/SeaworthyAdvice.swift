@@ -6,21 +6,23 @@ import Observation
 public enum SeaworthyDestination: Equatable, Sendable {
     /// The Services list on the Status screen.
     case services
-    case stores
+    /// The Manifest, filtered to what is stowed or planned. The API still calls this screen `stores`: it is where the
+    /// old Stores page's actions live now.
+    case stowed
     case storage
     case sharing
-    case mediaSettings
-    case photosSettings
+    case media
+    case photos
 
-    /// What the user calls it, such as "Media settings".
+    /// What the user calls it, such as "Media".
     public var label: String {
         switch self {
         case .services: "Services"
-        case .stores: "Stores"
+        case .stowed: "Manifest"
         case .storage: "Storage"
         case .sharing: "Sharing"
-        case .mediaSettings: "Media settings"
-        case .photosSettings: "Photos settings"
+        case .media: "Media"
+        case .photos: "Photos"
         }
     }
 
@@ -29,11 +31,11 @@ public enum SeaworthyDestination: Equatable, Sendable {
     public init(_ screen: Schemas.SeaworthyCheck.FixScreenPayload) {
         switch screen {
         case .services: self = .services
-        case .stores: self = .stores
+        case .stores: self = .stowed
         case .storage: self = .storage
         case .sharing: self = .sharing
-        case .media: self = .mediaSettings
-        case .photos: self = .photosSettings
+        case .media: self = .media
+        case .photos: self = .photos
         }
     }
 }
@@ -76,7 +78,7 @@ public enum SeaworthyAdvice {
         guard isProblem(check) else { return nil }
         if let screen = check.fixScreen { return SeaworthyDestination(screen) }
         if check.subject?.serviceId != nil { return .services }
-        if check.subject?.storeId != nil { return .stores }
+        if check.subject?.storeId != nil { return .stowed }
         if check.subject?.dockId != nil { return .storage }
         return nil
     }

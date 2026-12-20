@@ -15,6 +15,8 @@ struct StatusView: View {
                 jobs
                 services
                 if !store.recentJobs.isEmpty { recent }
+                Divider()
+                snugHarbor
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -128,6 +130,15 @@ struct StatusView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// The app and its background service: what the old Settings window's General and Updates tabs held.
+    private var snugHarbor: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            BackgroundServiceView(env: env)
+            ThisMacView(env: env)
+            UpdatesView(env: env)
         }
     }
 

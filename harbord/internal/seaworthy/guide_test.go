@@ -145,7 +145,7 @@ func TestRunsCarryGuidance(t *testing.T) {
 		t.Fatal("the run found no problems, so it proved nothing")
 	}
 	files := results(run.Checks)["content."+f.entry.ID+".files"]
-	if deref(files.FixScreen) != ScreenStores || !strings.Contains(files.Steps[0], "Open Stores") {
-		t.Errorf("a store's missing files should point at Stores: %+v", files)
+	if deref(files.FixScreen) != ScreenStores || !strings.Contains(files.Steps[0], "Open the Manifest") {
+		t.Errorf("a store's missing files should point at the Manifest page: %+v", files)
 	}
 }

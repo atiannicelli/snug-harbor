@@ -232,9 +232,9 @@ func (s *Service) HoldUpgrade(sv core.Served, active, next string) string {
 	why := ""
 	switch {
 	case st.RolledBack != nil:
-		why = fmt.Sprintf("Immich %s is waiting: you went back to %s. Approve it in Settings › Media.", next, st.RolledBack.To)
+		why = fmt.Sprintf("Immich %s is waiting: you went back to %s. Approve it on the Photos page.", next, st.RolledBack.To)
 	case major(active) != major(next):
-		why = fmt.Sprintf("Immich %s is a major upgrade from %s and waits for your approval in Settings › Media.", next, active)
+		why = fmt.Sprintf("Immich %s is a major upgrade from %s and waits for your approval on the Photos page.", next, active)
 	default:
 		return ""
 	}

@@ -15,7 +15,7 @@ import (
 	"github.com/atiannicelli/snug-harbor/harbord/internal/problem"
 )
 
-// Status is Immich as Settings › Media shows it (admin GET /photos).
+// Status is Immich as the Photos page shows it (admin GET /photos).
 type Status struct {
 	// State is the supervisor's state: running, starting, stopped, stopping, failed or unhealthy.
 	State       string  `json:"state"`

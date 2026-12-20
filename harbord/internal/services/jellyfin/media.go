@@ -89,7 +89,7 @@ func (s *Service) countUsage(media string) {
 	s.mu.Unlock()
 }
 
-// Status is the media server as Settings › Media shows it (admin GET /media).
+// Status is the media server as the Media page shows it (admin GET /media).
 type Status struct {
 	State       string  `json:"state"`
 	StateReason *string `json:"state_reason"`

@@ -17,11 +17,16 @@ struct SnugHarborApp: App {
         }
         .menuBarExtraStyle(.window)
         .commands {
-            // The app is in the Dock now, so it has a menu bar of its own: Settings… with the usual shortcut.
-            CommandGroup(replacing: .appSettings) {
-                Button("Settings…") { delegate.showSettings() }
-                    .keyboardShortcut(",", modifiers: .command)
+            // The app is in the Dock, so it has a menu bar of its own. There is no Settings window: the settings sit on
+            // the pages they belong to, so About, updates and the notices live here, where Mac apps keep them.
+            CommandGroup(replacing: .appInfo) {
+                Button("About Snug Harbor") { AboutPanel.show() }
+                Button("Third-Party Notices…") { ThirdPartyNotices.show() }
+                Button("Check for Updates…") { delegate.env.updater.checkForUpdates() }
+                    .disabled(!delegate.env.updater.canCheckForUpdates)
             }
+            // No Settings item: there is nothing left to open. Replacing the group with nothing stops SwiftUI adding one.
+            CommandGroup(replacing: .appSettings) {}
         }
     }
 }
@@ -40,7 +45,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let env: AppEnvironment
     private var mainWindow: NSWindow?
     private var onboardingWindow: NSWindow?
-    private var settingsWindow: NSWindow?
 
     override init() {
         let inBundle = Bundle.main.bundleURL.pathExtension == "app"
@@ -56,18 +60,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             jobProbe: real ? LaunchctlProbe() : FakeDaemonJobProbe()
         )
         super.init()
-        env.openSettings = { [weak self] in self?.showSettings() }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         observeOnboarding()
+        observeWindows()
         // Open the window so a launch from Spotlight, the Dock or Finder shows something. If setup turns out to be
         // needed it opens over this and hides it. A login item starts quietly, with only the menu bar icon.
-        if !Self.launchedAsLoginItem { showMain(env.screen) }
+        if Self.launchedAsLoginItem {
+            updateActivationPolicy()
+        } else {
+            showMain(env.screen)
+        }
         Task { await env.start() }
     }
 
     /// Closing the window leaves Snug Harbor running, as it always has: harbord and the menu bar icon don't depend on it.
+    /// It also drops the Dock icon and the Cmd-Tab entry (see `updateActivationPolicy`).
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     /// A click on the Dock icon, or opening the app again, brings the window back when it was closed or hidden.
@@ -111,16 +120,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Setup is the first thing to see: hide the main window, which setup reopens when it finishes.
         mainWindow?.orderOut(nil)
         present(window)
+        updateActivationPolicy()
     }
 
-    func showSettings() {
-        let window = settingsWindow ?? makeWindow(
-            title: "Snug Harbor Settings", size: NSSize(width: 520, height: 360), style: [.titled, .closable, .miniaturizable]
-        ) {
-            SettingsView(env: self.env)
+    /// The Dock icon and the Cmd-Tab entry follow the windows: there while a real window is open (or minimized), gone
+    /// once the last one closes. The menu bar icon is a separate thing and stays as long as the app runs.
+    private func updateActivationPolicy() {
+        let windows = NSApp.windows.map {
+            WindowPresence(
+                isTitled: $0.styleMask.contains(.titled), isPanel: $0 is NSPanel,
+                isVisible: $0.isVisible, isMiniaturized: $0.isMiniaturized)
         }
-        settingsWindow = window
-        present(window)
+        let policy: NSApplication.ActivationPolicy = AppPresence.showsInDock(windows) ? .regular : .accessory
+        if NSApp.activationPolicy() != policy { NSApp.setActivationPolicy(policy) }
+    }
+
+    private func observeWindows() {
+        let names: [Notification.Name] = [
+            NSWindow.willCloseNotification, NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification,
+        ]
+        for name in names {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                // A window is still on screen while it announces that it is closing, so look once that has finished.
+                Task { @MainActor in self?.updateActivationPolicy() }
+            }
+        }
     }
 
     private func observeOnboarding() {
@@ -155,6 +179,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func present(_ window: NSWindow) {
+        // Back in the Dock and Cmd-Tab for as long as the window is open. Before the window comes forward, so it can.
+        NSApp.setActivationPolicy(.regular)
         // A minimized window isn't visible, so a Dock click would otherwise order it front but leave it in the Dock.
         if window.isMiniaturized { window.deminiaturize(nil) }
         NSApp.activate()

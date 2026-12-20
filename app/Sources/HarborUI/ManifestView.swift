@@ -13,6 +13,7 @@ struct ManifestView: View {
     @Bindable var env: AppEnvironment
     private var manifest: ManifestModel { env.manifest }
     @State private var section: ManifestSection = .all
+    @State private var showingManifestInfo = false
 
     var body: some View {
         @Bindable var manifest = env.manifest
@@ -47,7 +48,27 @@ struct ManifestView: View {
         }
         .searchable(text: $manifest.search, prompt: "Search the manifest")
         .toolbar {
-            Toggle("Show unavailable", isOn: $manifest.showUnavailable)
+            ToolbarItem {
+                Picker("Show", selection: $manifest.filter) {
+                    ForEach(ManifestModel.Filter.allCases) { filter in
+                        Text(filterTitle(filter)).tag(filter)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .help("Show every item, or only what is stowed or planned")
+            }
+            ToolbarItem {
+                Toggle("Show unavailable", isOn: $manifest.showUnavailable)
+            }
+            ToolbarItem {
+                Button {
+                    showingManifestInfo.toggle()
+                } label: {
+                    Label("About the manifest", systemImage: "info.circle")
+                }
+                .help("The manifest's version, and when it was last checked")
+                .popover(isPresented: $showingManifestInfo) { ManifestInfoView(env: env) }
+            }
         }
         .onChange(of: section) { _, next in
             switch next {
@@ -57,12 +78,24 @@ struct ManifestView: View {
                 manifest.category = cat
             }
         }
+        // The model's category also changes from outside (a seaworthy "Open Manifest" clears it), so the sidebar follows.
+        .onChange(of: manifest.category) { _, category in
+            if let category {
+                section = .category(category)
+            } else if case .category = section {
+                section = .all
+            }
+        }
         .task(id: env.store.manifestRevision) { await manifest.load() }
         .overlay {
             if let error = manifest.loadError, manifest.supplies.isEmpty {
                 ContentUnavailableView("Manifest unavailable", systemImage: "books.vertical", description: Text(error))
             }
         }
+    }
+
+    private func filterTitle(_ filter: ManifestModel.Filter) -> String {
+        filter == .stowedOrPlanned ? "\(filter.title) (\(manifest.stowedOrPlannedCount))" : filter.title
     }
 
     private var changesBar: some View {
@@ -108,6 +141,7 @@ struct ManifestView: View {
 /// Full-width list of slider cards: each row is a horizontal track with Not stowed on the left and On Snug Harbor on the right.
 struct ManifestSliderList: View {
     var env: AppEnvironment
+    @State private var editingSchedule: Schemas.StoreEntry?
     private var manifest: ManifestModel { env.manifest }
 
     var body: some View {
@@ -125,7 +159,7 @@ struct ManifestSliderList: View {
                         .padding(.bottom, 4)
                     }
                     ForEach(manifest.filteredSupplies) { item in
-                        SupplySliderRow(env: env, item: item)
+                        SupplySliderRow(env: env, item: item) { editingSchedule = $0 }
                     }
                 }
                 .padding(16)
@@ -133,7 +167,25 @@ struct ManifestSliderList: View {
         }
         .overlay {
             if manifest.filteredSupplies.isEmpty && !manifest.isLoading {
-                ContentUnavailableView.search(text: manifest.search)
+                if manifest.search.isEmpty && manifest.filter == .stowedOrPlanned {
+                    ContentUnavailableView {
+                        Label("Nothing stowed yet", systemImage: "shippingbox")
+                    } description: {
+                        Text("Slide a card right to stow it. You'll see how much space it needs before anything downloads.")
+                    } actions: {
+                        Button("Show all items") { manifest.filter = .all }
+                    }
+                } else {
+                    ContentUnavailableView.search(text: manifest.search)
+                }
+            }
+        }
+        .sheet(item: $editingSchedule) { entry in
+            ScheduleEditor(entry: entry) { schedule in
+                editingSchedule = nil
+                Task { await env.store.setSchedule(entry, schedule) }
+            } onCancel: {
+                editingSchedule = nil
             }
         }
     }
@@ -178,6 +230,8 @@ struct ManifestSliderList: View {
 struct SupplySliderRow: View {
     var env: AppEnvironment
     var item: Schemas.SupplySummary
+    /// Opens the schedule editor for one of the item's store entries.
+    var onEditSchedule: (Schemas.StoreEntry) -> Void
     @State private var variant: String?
     @State private var choosingRegion = false
     @State private var trackWidth: CGFloat = 700
@@ -189,6 +243,8 @@ struct SupplySliderRow: View {
     private var isPendingAdd: Bool { manifest.isPicked(item.id) }
     private var isPendingRemove: Bool { manifest.isMarkedForRemoval(item.id) }
     private var canSlide: Bool { onRight || isPendingRemove || item.status.available }
+    /// The item's store entries while it is stowed, which have the actions and the status line.
+    private var stowedEntries: [Schemas.StoreEntry] { manifest.isStowed(item) ? manifest.entries(for: item) : [] }
     private var chosenVariant: String { variant ?? manifest.picks.first { $0.supplyId == item.id }?.variant ?? item.defaultVariant }
 
     private let trackInset: CGFloat = 5
@@ -335,6 +391,14 @@ struct SupplySliderRow: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.tertiary)
+                if !stowedEntries.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(stowedEntries) { entry in
+                            StoreEntryStatus(store: env.store, entry: entry, named: stowedEntries.count > 1)
+                        }
+                    }
+                    .padding(.top, 2)
+                }
             }
 
             Spacer(minLength: 8)
@@ -356,6 +420,10 @@ struct SupplySliderRow: View {
                 }
 
                 if canSlide {
+                    HStack(spacing: 8) {
+                    if !stowedEntries.isEmpty {
+                        StoreEntryMenu(env: env, item: item, entries: stowedEntries, onEditSchedule: onEditSchedule)
+                    }
                     Button {
                         if onRight {
                             withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
@@ -373,6 +441,9 @@ struct SupplySliderRow: View {
                     }
                     .controlSize(.small)
                     .tint(onRight ? (isPendingAdd ? .secondary : .orange) : .accentColor)
+                    }
+                } else if !stowedEntries.isEmpty {
+                    StoreEntryMenu(env: env, item: item, entries: stowedEntries, onEditSchedule: onEditSchedule)
                 }
             }
         }
