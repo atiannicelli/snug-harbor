@@ -131,6 +131,56 @@ private struct Stripes: Shape {
     }
 }
 
+/// The colour of each part of a drive's bar. The key beside the bar uses the same function, so they can't drift apart.
+func barColor(_ kind: StorageBar.Kind) -> Color {
+    switch kind {
+    case .other: .gray
+    case .stores: .blue
+    case .extra: .purple
+    case .free: Color.secondary.opacity(0.12)
+    case .reserve: .orange
+    }
+}
+
+/// Parts that are space set aside rather than data are striped, so they read differently from used space without colour.
+func barStriped(_ kind: StorageBar.Kind) -> Bool {
+    kind == .extra || kind == .reserve
+}
+
+/// Lays its children out in a row and wraps to the next line when they run out of width, for keys and tag lists.
+struct FlowRow: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(in: proposal.width ?? .infinity, subviews: subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let placed = arrange(in: bounds.width, subviews: subviews)
+        for (subview, frame) in zip(subviews, placed.frames) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: .unspecified)
+        }
+    }
+
+    private func arrange(in width: CGFloat, subviews: Subviews) -> (frames: [CGRect], size: CGSize) {
+        var frames: [CGRect] = []
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, widest: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            widest = max(widest, x - spacing)
+        }
+        return (frames, CGSize(width: widest, height: y + rowHeight))
+    }
+}
+
 struct LegendItem: View {
     var label: String
     var color: Color
@@ -139,6 +189,7 @@ struct LegendItem: View {
     var body: some View {
         HStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 2).fill(color.opacity(striped ? 0.45 : 1)).frame(width: 10, height: 10)
+                .overlay(RoundedRectangle(cornerRadius: 2).stroke(Color.secondary.opacity(0.35), lineWidth: 0.5))
             Text(label).font(.caption).foregroundStyle(.secondary)
         }
     }

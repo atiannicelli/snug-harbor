@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/atiannicelli/snug-harbor/harbord/internal/model"
 	"github.com/atiannicelli/snug-harbor/harbord/internal/store"
 )
 
@@ -64,6 +65,28 @@ func TestManager(t *testing.T) {
 	}
 	if m2.Online(vs[0].ID) {
 		t.Fatal("unmounted dock reported online")
+	}
+}
+
+func TestUsageOfEntries(t *testing.T) {
+	n := func(v int64) *int64 { return &v }
+	entries := []model.StoreEntry{
+		{ID: "a", DockID: "d1", Bytes: n(100)},
+		{ID: "b", DockID: "d1", Bytes: n(50)},
+		{ID: "c", DockID: "d1"}, // no recorded size yet: counted, adds no bytes
+		{ID: "d", DockID: "d2", Bytes: n(7)},
+	}
+	for _, tc := range []struct {
+		dock  string
+		bytes int64
+		count int
+	}{{"d1", 150, 3}, {"d2", 7, 1}, {"nowhere", 0, 0}} {
+		if b, c := UsageOfEntries(entries, tc.dock); b != tc.bytes || c != tc.count {
+			t.Errorf("%s = %d bytes, %d entries, want %d and %d", tc.dock, b, c, tc.bytes, tc.count)
+		}
+	}
+	if b, c := UsageOfEntries(nil, "d1"); b != 0 || c != 0 {
+		t.Errorf("an empty store list = %d, %d", b, c)
 	}
 }
 

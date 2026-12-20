@@ -240,7 +240,7 @@ func (d *Daemon) openDocks(ctx context.Context) error {
 		}
 		disc = &docks.DevDiscoverer{Dirs: d.cfg.Docks}
 	}
-	d.vols = docks.NewManager(disc, d.db, d.bus, d.log, nil, d.set.Reserve)
+	d.vols = docks.NewManager(disc, d.db, d.bus, d.log, d.dockUsage, d.set.Reserve)
 	if err := d.vols.Load(ctx); err != nil {
 		return fmt.Errorf("docks: %w", err)
 	}
