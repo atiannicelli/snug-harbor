@@ -49,8 +49,8 @@ its approval to the app's signature, which changes with every ad-hoc build.
 
 ```text
 SnugHarbor.app/Contents/
-  Info.plist                       LSUIElement, macOS 26, Sparkle feed and key
-  MacOS/SnugHarbor                    the menu-bar app
+  Info.plist                       macOS 26, Sparkle feed and key (no LSUIElement: the app is in the Dock and Cmd-Tab)
+  MacOS/SnugHarbor                    the app: a normal window, plus a menu bar icon
   MacOS/harbord                   the daemon, with the portal embedded
   MacOS/harbor-helper             the root helper the app calls over XPC
   Frameworks/Sparkle.framework

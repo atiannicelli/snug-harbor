@@ -3,7 +3,7 @@
 #
 #   SnugHarbor.app/Contents/
 #     Info.plist
-#     MacOS/SnugHarbor                      menu-bar app
+#     MacOS/SnugHarbor                      the app (a window, plus a menu bar icon)
 #     MacOS/harbord                     daemon, run by launchd as _harbor
 #     MacOS/harbor-helper               root helper, started by launchd when the app calls it over XPC
 #     Frameworks/Sparkle.framework
