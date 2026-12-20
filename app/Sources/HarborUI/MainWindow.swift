@@ -34,7 +34,7 @@ public struct MainWindow: View {
     private func badge(for screen: Screen) -> Int {
         switch screen {
         case .status: env.store.alerts.filter { $0.severity != .info }.count
-        case .stores: env.store.stores.filter { $0.state == .failed }.count
+        case .manifest: env.manifest.failedEntryCount
         default: 0
         }
     }
@@ -66,12 +66,13 @@ public struct ScreenView: View {
     public var body: some View {
         Group {
             if case .unreachable = env.store.connection {
-                ConnectionBanner(store: env.store, openSettings: env.openSettings)
+                ConnectionBanner(env: env)
             } else {
                 switch screen {
                 case .status: StatusView(env: env)
                 case .manifest: ManifestView(env: env)
-                case .stores: StoresView(env: env)
+                case .media: MediaSettings(env: env)
+                case .photos: PhotosSettings(env: env)
                 case .storage: StorageView(env: env)
                 case .sharing: SharingView(store: env.store)
                 case .seaworthy: SeaworthyView(env: env)

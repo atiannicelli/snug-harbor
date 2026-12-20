@@ -78,6 +78,8 @@ let package = Package(
         ),
         .testTarget(name: "HarborAPITests", dependencies: ["HarborAPI", "HarborHTTP", "HarborMock"]),
         .testTarget(name: "HarborKitTests", dependencies: ["HarborKit", "HarborMock"]),
+        // The window's navigation: which pages there are and where each seaworthy button goes.
+        .testTarget(name: "HarborUITests", dependencies: ["HarborUI", "HarborKit", "HarborMock"]),
         .testTarget(name: "HarborHelperTests", dependencies: ["HarborHelperCore", "HarborKit"]),
     ]
 )

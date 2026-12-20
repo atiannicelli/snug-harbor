@@ -103,11 +103,11 @@ func (r *Runner) files(e model.StoreEntry, c Check) Check {
 	}
 	if len(missing) > 0 {
 		return c.with(Fail, fmt.Sprintf("%d of %d files are missing, for example %s.", len(missing), len(e.Internal.Files), missing[0]),
-			"Open Stores and choose Resupply now to fetch it again.", "")
+			"Open the Manifest, switch the filter to Stowed or planned, and choose Resupply now to fetch it again.", "")
 	}
 	if e.Bytes != nil && total < *e.Bytes*99/100 {
 		return c.with(Fail, fmt.Sprintf("Its files hold %d bytes, less than the %d recorded.", total, *e.Bytes),
-			"Open Stores and choose Resupply now to fetch it again.", "")
+			"Open the Manifest, switch the filter to Stowed or planned, and choose Resupply now to fetch it again.", "")
 	}
 	return c.with(Pass, "", "", "")
 }

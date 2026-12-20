@@ -57,7 +57,7 @@ SnugHarbor.app/Contents/
   Library/LaunchDaemons/io.github.atiannicelli.snug-harbor.daemon.plist
   Library/LaunchDaemons/io.github.atiannicelli.snug-harbor.helper.plist
   Resources/AppIcon.icns
-  Resources/THIRD_PARTY_NOTICES.txt  licences of everything bundled, shown in Settings > About
+  Resources/THIRD_PARTY_NOTICES.txt  licences of everything bundled, shown in the app's Third-Party Notices… window
   Resources/catalog/               catalog.json and its .minisig, for first-run setup offline
 ```
 
@@ -79,7 +79,7 @@ SnugHarbor.app/Contents/
 
 `THIRD_PARTY_NOTICES.txt` at the repository root lists the licence of every dependency Snug Harbor ships: the Go modules
 linked into harbord (including the vendored go-pmtiles and the DuckDB static library), the npm packages bundled into
-the portal, and the Swift packages in the app. The app shows it under Settings > About and the portal links it from
+the portal, and the Swift packages in the app. The app shows it under Snug Harbor › Third-Party Notices… and the portal links it from
 its Sources page. Regenerate it after changing dependencies:
 
 ```sh
@@ -279,7 +279,7 @@ on a disposable Mac or VM with an APFS test drive attached, never on a Mac you r
    a client that isn't SnugHarbor.app and should print "refused", with a `rejected pid` line in the log. Run it again from a
    standard (non-admin) account. A copy of `SnugHarbor.app` built separately (a different cdhash, for ad-hoc builds)
    should also be refused.
-8. **Remove it from the app:** Settings → Uninstall. Both jobs should disappear from `launchctl print system`.
+8. **Remove it from the app:** the Status page → Uninstall. Both jobs should disappear from `launchctl print system`.
 9. **Clean up:** `sudo dscl . -delete /Users/_harbor`, `sudo dscl . -delete /Groups/_harbor`,
    `sudo rm -rf "/Library/Application Support/SnugHarbor" /Library/Logs/SnugHarbor /Users/Shared/SnugHarbor` and the test
    drive's `SnugHarbor/`, then restore the settings from step 2 (for example `sudo pmset -a autorestart 0 sleep <n>`,

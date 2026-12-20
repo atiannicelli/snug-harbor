@@ -24,7 +24,7 @@ public struct MenuBarContent: View {
                 Spacer()
             }
             if case .unreachable = store.connection {
-                Button("Open Settings…") { env.openSettings() }
+                Text("Open Snug Harbor to start it again.").font(.callout).foregroundStyle(.secondary)
             } else {
                 if let connectivity = store.connectivity {
                     HStack(spacing: 6) {
@@ -76,8 +76,6 @@ public struct MenuBarContent: View {
             HStack {
                 Button("Open Snug Harbor") { openMain(.status) }
                     .keyboardShortcut("o")
-                Button("Settings…") { env.openSettings() }
-                    .keyboardShortcut(",")
                 Spacer()
                 Button("Quit") { NSApplication.shared.terminate(nil) }
                     .keyboardShortcut("q")
@@ -367,134 +365,5 @@ public struct OnboardingView: View {
         .onChange(of: model.stowPlan?.phase) { _, phase in
             if phase == .applied { Task { await model.next() } }
         }
-    }
-}
-
-/// Settings: the background service, the manifest, media, photos, updates and this Mac.
-public struct SettingsView: View {
-    var env: AppEnvironment
-
-    public init(env: AppEnvironment) {
-        self.env = env
-    }
-
-    public var body: some View {
-        @Bindable var env = env
-        TabView(selection: $env.settingsTab) {
-            Tab("General", systemImage: "gearshape", value: SettingsTab.general) { general }
-            Tab("Manifest", systemImage: "books.vertical", value: SettingsTab.manifest) { manifest }
-            Tab("Media", systemImage: "play.rectangle.on.rectangle", value: SettingsTab.media) { MediaSettings(env: env) }
-            Tab("Photos", systemImage: "photo.on.rectangle", value: SettingsTab.photos) { PhotosSettings(env: env) }
-            Tab("Updates", systemImage: "arrow.down.app", value: SettingsTab.updates) { updates }
-            Tab("About", systemImage: "info.circle", value: SettingsTab.about) { about }
-        }
-        .frame(width: 560, height: 520)
-    }
-
-    private var about: some View {
-        Form {
-            LabeledContent("Snug Harbor", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development build")
-            LabeledContent("Licence", value: "Apache License 2.0")
-            Section("Acknowledgements") {
-                Text("Snug Harbor is built on open source software. The content it stows comes from open publishers under their own licences, listed in the manifest and on the portal's Sources page.")
-                    .font(.callout).foregroundStyle(.secondary)
-                Button("Third-Party Notices…") { ThirdPartyNotices.show() }
-            }
-        }
-        .formStyle(.grouped)
-    }
-
-    private var general: some View {
-        Form {
-            Section("Background service") {
-                LabeledContent("harbord", value: daemonText)
-                if let system = env.store.system {
-                    LabeledContent("Version", value: system.version)
-                    LabeledContent("Running since", value: Format.relative(system.startedAt))
-                }
-                HStack {
-                    if let progress = env.daemon.progress {
-                        ProgressView().controlSize(.small)
-                        Text(progress).foregroundStyle(.secondary)
-                    } else {
-                        daemonActions
-                    }
-                }
-                if env.daemon.status != .enabled, let problem = env.daemon.bundleProblem {
-                    Text(problem.message).foregroundStyle(.secondary)
-                }
-                if env.daemon.status == .enabled, env.store.connection != .connected, let stall = env.daemon.stall {
-                    DaemonStallNotice(stall: stall)
-                }
-                if let error = env.daemon.error { Text(error).foregroundStyle(.red) }
-            }
-            .task(id: env.daemon.status) {
-                guard env.daemon.status == .requiresApproval else { return }
-                await env.daemon.finishAfterApproval(appVersion: env.appVersion)
-                if env.daemon.status == .enabled { await env.store.refresh() }
-            }
-            Section("This Mac") {
-                if let host = env.store.system?.host {
-                    LabeledContent("Model", value: "\(host.model), \(host.chip)")
-                    LabeledContent("Memory", value: Format.bytes(host.memoryBytes))
-                    LabeledContent("Network name", value: "\(host.localHostname).local")
-                }
-                Button("Run setup again…") { env.showOnboarding = true }
-            }
-        }
-        .formStyle(.grouped)
-    }
-
-    @ViewBuilder
-    private var daemonActions: some View {
-        switch env.daemon.status {
-        case .enabled:
-            Button("Restart") { Task { await env.store.restartDaemon() } }
-            Button("Uninstall…", role: .destructive) { Task { await env.daemon.uninstall() } }
-        case .requiresApproval:
-            Button("Open Login Items…") { env.daemon.openLoginItemsSettings() }
-        case .notRegistered, .notFound:
-            if env.daemon.bundleProblem == nil {
-                Button("Install") { Task { await env.daemon.install(appVersion: env.appVersion) } }
-            }
-        }
-    }
-
-    private var daemonText: String {
-        switch env.daemon.status {
-        case .enabled: env.store.connection == .connected ? "Running" : "Installed, not answering"
-        case .requiresApproval: "Waiting for approval"
-        case .notRegistered, .notFound: env.daemon.bundleProblem == nil ? "Not installed" : "Can't install from this copy"
-        }
-    }
-
-    private var manifest: some View {
-        Form {
-            if let info = env.store.manifestInfo {
-                LabeledContent("Version", value: info.version == "00000000T000000Z" ? "None loaded yet" : info.version)
-                LabeledContent("Items", value: "\(info.itemCount) items, \(info.loadoutCount) loadouts")
-                if let last = info.lastSyncAt { LabeledContent("Last checked", value: Format.relative(last)) }
-                if let next = info.nextSyncAt { LabeledContent("Next check", value: Format.relative(next)) }
-                if let error = info.lastSyncError { Text(error.detail ?? error.title).foregroundStyle(.orange) }
-            }
-            Button("Check for manifest updates") { Task { await env.store.syncManifest() } }
-        }
-        .formStyle(.grouped)
-    }
-
-    private var updates: some View {
-        Form {
-            LabeledContent("Snug Harbor", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development build")
-            Toggle("Check for updates automatically", isOn: Binding(
-                get: { env.updater.automaticallyChecksForUpdates },
-                set: { env.updater.automaticallyChecksForUpdates = $0 }
-            ))
-            .disabled(!env.updater.canCheckForUpdates)
-            Button("Check for updates now") { env.updater.checkForUpdates() }
-                .disabled(!env.updater.canCheckForUpdates)
-            Text("Updates are signed and checked before they install. After an update, harbord restarts on the new version.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
-        .formStyle(.grouped)
     }
 }

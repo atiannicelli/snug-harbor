@@ -3,7 +3,7 @@ import HarborAPI
 import HarborKit
 import SwiftUI
 
-/// Settings › Media: Jellyfin's status, its drive and folders, the people who sign in, and version switches.
+/// The Media page: Jellyfin's status, its drive and folders, the people who sign in, and version switches.
 public struct MediaSettings: View {
     var env: AppEnvironment
     @State private var drive: String?
@@ -384,7 +384,7 @@ public struct MediaCredentialsSheet: View {
             }
             Text(credentials.person.accounts.immich == nil
                 ? "In a Jellyfin app, enter the server address, then the username and password."
-                : "In a Jellyfin app, enter the server address, then the username and password. In the Immich app, enter the Photos address from Settings › Photos, then the Immich email and the same password.")
+                : "In a Jellyfin app, enter the server address, then the username and password. In the Immich app, enter the Photos address from the Photos page, then the Immich email and the same password.")
                 .font(.callout).foregroundStyle(.secondary)
             HStack {
                 Spacer()

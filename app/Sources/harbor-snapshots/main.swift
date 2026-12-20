@@ -129,7 +129,7 @@ func runLive(socket: String, output: URL) async throws {
     guard env.store.connection == .connected else { throw SnapshotError.setup("harbord not reachable at \(socket)") }
     try await Task.sleep(for: .seconds(1))
 
-    for screen in [Screen.status, .stores, .manifest, .storage, .seaworthy, .sharing] {
+    for screen in [Screen.status, .manifest, .media, .photos, .storage, .seaworthy, .sharing] {
         env.screen = screen
         try await snap.capture("live-\(screen.rawValue)", width: 1180, height: 800, settle: .seconds(2)) { SnapshotWindow(env: env) }
     }
@@ -182,9 +182,10 @@ func run() async throws {
     await env.manifest.load()
     guard env.store.connection == .connected else { throw SnapshotError.setup("mock not reachable") }
 
-    for screen in [Screen.status, .stores, .storage, .seaworthy] {
+    // The Status page also holds the background service, this Mac and updates, so it is taller than the rest.
+    for screen in [Screen.status, .storage, .seaworthy] {
         env.screen = screen
-        try await snap.capture("main-\(screen.rawValue)", width: 1180, height: 800) { SnapshotWindow(env: env) }
+        try await snap.capture("main-\(screen.rawValue)", width: 1180, height: screen == .status ? 1250 : 800) { SnapshotWindow(env: env) }
     }
 
     env.screen = .manifest
@@ -197,6 +198,12 @@ func run() async throws {
     try await snap.capture("main-manifest-items", width: 1180, height: 800) { SnapshotWindow(env: env) }
     env.manifest.clearPicks()
 
+    // The Manifest filtered to what is stowed or planned: the old Stores page, with its actions on the cards.
+    env.manifest.category = nil
+    env.manifest.filter = .stowedOrPlanned
+    try await snap.capture("main-manifest-stowed", width: 1180, height: 1000) { SnapshotWindow(env: env) }
+    env.manifest.filter = .all
+
     await env.store.setSharing(true)
     try await Task.sleep(for: .milliseconds(300))
     env.screen = .sharing
@@ -204,20 +211,22 @@ func run() async throws {
 
     try await snap.capture("menu-bar", width: 340) { MenuBarContent(env: env) { _ in } }
 
-    // Settings › Media with someone on the People list, and the password shown once after adding them.
+    // The Media page with someone on the People list, and the password shown once after adding them.
     await env.media.load()
     await env.media.addPerson("Sam")
     let credentials = env.media.credentials
     env.media.credentials = nil
-    try await snap.capture("settings-media", width: 560, height: 1250) { MediaSettings(env: env) }
+    env.screen = .media
+    try await snap.capture("main-media", width: 1180, height: 1250) { SnapshotWindow(env: env) }
     if let credentials {
-        try await snap.capture("settings-media-person", width: 480) {
+        try await snap.capture("main-media-person", width: 480) {
             MediaCredentialsSheet(credentials: credentials, serverURL: env.media.serverURL, qrURL: env.media.qrURL) {}
         }
     }
-    // Settings › Photos before Immich is stowed.
+    // The Photos page before Immich is stowed.
     await env.photos.load()
-    try await snap.capture("settings-photos", width: 560, height: 260) { PhotosSettings(env: env) }
+    env.screen = .photos
+    try await snap.capture("main-photos", width: 1180, height: 500) { SnapshotWindow(env: env) }
     try await snap.capture("menu-bar-marks", width: 824, settle: .milliseconds(200)) { MarkStates() }
 
     // The stow plan sheet: a loadout that fits, and the same size loadout forced onto the boot drive.

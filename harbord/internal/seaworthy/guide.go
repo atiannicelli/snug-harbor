@@ -7,7 +7,7 @@ import (
 // The Mac app screens a check can point at (the admin API's fix_screen).
 const (
 	ScreenServices = "services"
-	ScreenStores   = "stores"
+	ScreenStores   = "stores" // the Manifest page, filtered to stowed or planned items (the Stores page no longer exists)
 	ScreenStorage  = "storage"
 	ScreenSharing  = "sharing"
 	ScreenMedia    = "media"
@@ -82,7 +82,7 @@ func helpFor(c Check) help {
 		return help{
 			impact: "The map won't draw for anyone, and places won't show on it.",
 			steps: []string{
-				"Open Stores and check that the map is stowed and its drive is connected.",
+				"Open the Manifest, switch the filter to Stowed or planned, and check that the map is stowed and its drive is connected.",
 				"If it is, choose Resupply now on the map entry to fetch it again.",
 				"Run the check again.",
 			},
@@ -95,7 +95,7 @@ func helpFor(c Check) help {
 			impact: "Another device's browser could be told to load content from the internet, which breaks the promise that the portal works offline.",
 			steps: []string{
 				"This is a fault in this build of Snug Harbor, not in your setup.",
-				"Update Snug Harbor in Settings › Updates (Check for updates now), then run the check again.",
+				"Update Snug Harbor from the app menu (Snug Harbor › Check for Updates…), then run the check again.",
 				"If it still fails, report it at github.com/atiannicelli/snug-harbor/issues and include the message above.",
 			},
 		}
@@ -104,7 +104,7 @@ func helpFor(c Check) help {
 			impact: "Part of the portal would need the internet to load, so it would look broken or blank during an outage.",
 			steps: []string{
 				"This is a fault in this build of Snug Harbor, not in your setup.",
-				"Update Snug Harbor in Settings › Updates (Check for updates now), then run the check again.",
+				"Update Snug Harbor from the app menu (Snug Harbor › Check for Updates…), then run the check again.",
 				"If it still fails, report it at github.com/atiannicelli/snug-harbor/issues and include the message above.",
 			},
 		}
@@ -121,7 +121,7 @@ func helpFor(c Check) help {
 		return help{
 			impact: "Films, shows and music won't play, and people can't sign in to Jellyfin.",
 			steps: []string{
-				"Open Settings › Media and read the setup message there.",
+				"Open the Media page and read the setup message there.",
 				"Snug Harbor retries the setup while Jellyfin runs; if it keeps failing, restart Jellyfin from the Status screen.",
 				"Run the check again.",
 			},
@@ -152,7 +152,7 @@ func helpFor(c Check) help {
 			return help{
 				impact: "Photos can't run, so phones can't back up or show pictures.",
 				steps: []string{
-					"Open Settings › Photos in the Snug Harbor app.",
+					"Open the Photos page in the Snug Harbor app.",
 					"Choose Install Container Runtime and enter the admin password.",
 					"Run the check again.",
 				},
@@ -172,7 +172,7 @@ func helpFor(c Check) help {
 		return help{
 			impact: "Phones can't connect to Photos until its setup finishes.",
 			steps: []string{
-				"Open Settings › Photos and read the setup message there.",
+				"Open the Photos page and read the setup message there.",
 				"Snug Harbor retries the setup while Immich runs; if it keeps failing, restart Immich from the Status screen.",
 				"Run the check again.",
 			},
@@ -202,7 +202,7 @@ func helpFor(c Check) help {
 		return help{
 			impact: "Searching for a place or address returns nothing.",
 			steps: []string{
-				"Open Stores and check that a map with place search is stowed and its drive is connected.",
+				"Open the Manifest, switch the filter to Stowed or planned, and check that a map with place search is stowed and its drive is connected.",
 				"On the Status screen, under Services, restart Search.",
 				"Run the check again.",
 			},
@@ -213,7 +213,7 @@ func helpFor(c Check) help {
 			impact: "Ask can't answer questions.",
 			steps: []string{
 				"On the Status screen, under Services, check that Ollama is running; start or restart it if not.",
-				"Open Stores and check that an AI model is stowed and its drive is connected.",
+				"Open the Manifest, switch the filter to Stowed or planned, and check that an AI model is stowed and its drive is connected.",
 				"Run the check again. The first answer after a restart can be slow while the model loads.",
 			},
 			screen: ScreenServices,
@@ -459,7 +459,7 @@ func contentHelp(c Check) help {
 	return help{
 		impact: "Part of this item won't open: pages, files or media from it will be missing or fail to load.",
 		steps: []string{
-			"Open Stores and find the item.",
+			"Open the Manifest, switch the filter to Stowed or planned, and find the item.",
 			"Choose Resupply now. It downloads what's missing again, so the Mac needs the internet for that.",
 			"Run the check again once it finishes.",
 		},

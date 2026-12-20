@@ -17,9 +17,17 @@ struct SnugHarborApp: App {
         }
         .menuBarExtraStyle(.window)
         .commands {
-            // The app is in the Dock now, so it has a menu bar of its own: Settings… with the usual shortcut.
+            // The app is in the Dock, so it has a menu bar of its own. There is no Settings window: the settings sit on
+            // the pages they belong to, so About, updates and the notices live here, where Mac apps keep them.
+            CommandGroup(replacing: .appInfo) {
+                Button("About Snug Harbor") { AboutPanel.show() }
+                Button("Third-Party Notices…") { ThirdPartyNotices.show() }
+                Button("Check for Updates…") { delegate.env.updater.checkForUpdates() }
+                    .disabled(!delegate.env.updater.canCheckForUpdates)
+            }
+            // Status holds the most that was in Settings: the background service, this Mac and updates.
             CommandGroup(replacing: .appSettings) {
-                Button("Settings…") { delegate.showSettings() }
+                Button("Settings…") { delegate.showMain(.status) }
                     .keyboardShortcut(",", modifiers: .command)
             }
         }
@@ -40,7 +48,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let env: AppEnvironment
     private var mainWindow: NSWindow?
     private var onboardingWindow: NSWindow?
-    private var settingsWindow: NSWindow?
 
     override init() {
         let inBundle = Bundle.main.bundleURL.pathExtension == "app"
@@ -56,7 +63,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             jobProbe: real ? LaunchctlProbe() : FakeDaemonJobProbe()
         )
         super.init()
-        env.openSettings = { [weak self] in self?.showSettings() }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -110,16 +116,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onboardingWindow = window
         // Setup is the first thing to see: hide the main window, which setup reopens when it finishes.
         mainWindow?.orderOut(nil)
-        present(window)
-    }
-
-    func showSettings() {
-        let window = settingsWindow ?? makeWindow(
-            title: "Snug Harbor Settings", size: NSSize(width: 520, height: 360), style: [.titled, .closable, .miniaturizable]
-        ) {
-            SettingsView(env: self.env)
-        }
-        settingsWindow = window
         present(window)
     }
 

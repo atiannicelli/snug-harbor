@@ -179,34 +179,33 @@ Stealth mode can stay on. Snug Harbor only answers HTTP on its gateway port.
 
 ## Media
 
-Snug Harbor runs [Jellyfin](https://jellyfin.org) for the household's films, TV, music and audiobooks. Add it in **Settings
-› Media**. Snug Harbor installs it, sets it up and keeps it updated; you add the files.
+Snug Harbor runs [Jellyfin](https://jellyfin.org) for the household's films, TV, music and audiobooks. Add it on the **Media** page. Snug Harbor installs it, sets it up and keeps it updated; you add the files.
 
 - **Put media on an external drive.** Films and TV fill a 256 GB internal disk within a few dozen titles, and the
   stores needs that room too. Snug Harbor suggests an external drive when you add Jellyfin. If Jellyfin is on the
-  internal disk and you add an external drive later, Settings › Media offers to move it there. Moving Jellyfin doesn't
+  internal disk and you add an external drive later, the Media page offers to move it there. Moving Jellyfin doesn't
   move your files; move them across in Finder.
 - **The media folders** are `SnugHarbor/Media/` on the drive you chose, or `/Users/Shared/SnugHarbor/Media/` on the internal
-  disk. Each has `Movies`, `TV`, `Music` and `Audiobooks` folders, one for each Jellyfin library. **Show in Finder** in
-  Settings › Media opens them. Any administrator on the Mac can add, rename and delete files there, and they appear
+  disk. Each has `Movies`, `TV`, `Music` and `Audiobooks` folders, one for each Jellyfin library. **Show in Finder** on
+  the Media page opens them. Any administrator on the Mac can add, rename and delete files there, and they appear
   in Jellyfin a minute or two after they finish copying. Jellyfin finds films and shows most reliably when they follow
   its [naming guide](https://jellyfin.org/docs/general/server/media/movies/), for example
   `Movies/Spirited Away (2001)/Spirited Away (2001).mkv` and `TV/Bluey (2018)/Season 01/Bluey S01E01.mkv`.
-- **Accounts.** Snug Harbor creates Jellyfin's admin account with a random password; **Save Password to Keychain** in
-  Settings › Media puts it in your login keychain. Add each person under **People** to give them their own account,
+- **Accounts.** Snug Harbor creates Jellyfin's admin account with a random password; **Save Password to Keychain** on
+  the Media page puts it in your login keychain. Add each person under **People** to give them their own account,
   so Jellyfin remembers where they are in a film. Snug Harbor shows their password once, with a QR code that opens Jellyfin
   on their phone. Anyone on the network can also sign in as **Household** and leave the password empty.
 - **The Jellyfin apps** for iPhone, Android, Apple TV and other TVs find the server at `http://harbor.local/media`,
-  or at the IP address shown in Settings › Media and on the portal's Media page.
+  or at the IP address shown on the app's Media page and on the portal's Media page.
 - **Upgrades.** Snug Harbor keeps Jellyfin up to date with the other runtimes. Before it switches to another version, it
   backs up Jellyfin's accounts, libraries and watch logbook, and keeps the previous version. A new major version waits
-  for you to approve it in Settings › Media. If something's wrong after an upgrade, **Roll Back** goes back to the
+  for you to approve it on the Media page. If something's wrong after an upgrade, **Roll Back** goes back to the
   previous version and its data.
 
 ### Time Machine
 
 Snug Harbor doesn't back up your media; Time Machine should. Snug Harbor checks Time Machine at most once an hour and warns,
-in Settings › Media and with a **Media isn't backed up** alert, when:
+on the Media page and with a **Media isn't backed up** alert, when:
 
 - Time Machine has no backup destination (`tmutil destinationinfo`);
 - the last backup finished more than 7 days ago (`tmutil latestbackup`);
@@ -220,7 +219,7 @@ your media. Snug Harbor only reads Time Machine's settings; it never changes the
 
 Immich, the photo library, runs on Apple's `container` runtime (Phase 3).
 
-- **Install.** Click **Add Immich…** in Settings › Photos, then **Install Container Runtime** in Settings › Photos. Snug Harbor checks that
+- **Install.** Click **Add Immich…** on the Photos page, then **Install Container Runtime** there. Snug Harbor checks that
   the package is the exact release it expects, signed by Apple, before installing it; macOS asks for your password.
   Snug Harbor stows Immich's container images, the runtime's guest kernel and the machine-learning models, so Photos can
   be rebuilt with no internet.
@@ -228,15 +227,15 @@ Immich, the photo library, runs on Apple's `container` runtime (Phase 3).
   model fits, so on a 16 GB Mac it offers smaller models while Photos is on.
 - **The library** is the `Photos` folder next to `Movies` on the media drive. Snug Harbor keeps Immich's database on the
   internal disk.
-- **Accounts.** Snug Harbor creates Immich's admin account; **Save Password to Keychain** in Settings › Photos keeps its
-  password. Each person under **People** in Settings › Media also gets an Immich account with the same password,
+- **Accounts.** Snug Harbor creates Immich's admin account; **Save Password to Keychain** on the Photos page keeps its
+  password. Each person under **People** on the Media page also gets an Immich account with the same password,
   signing in with their name at `harbor.local`, for example `sam@harbor.local`.
 - **The Immich app** for iPhone and Android connects to `http://harbor.local:2283`, or the IP address and port shown
-  in Settings › Photos and on the portal's Photos page. Turn on backup in the app to copy the phone's photos to the
+  on the app's Photos page and on the portal's Photos page. Turn on backup in the app to copy the phone's photos to the
   Mac whenever it's on the home Wi-Fi.
 - **Upgrades** work like Jellyfin's: Snug Harbor saves Immich's database before switching versions, a new major version
-  waits for your approval, and **Roll Back to …** restores it. Runtime updates also wait for you: **Update to …** in
-  Settings › Photos stops Photos while it installs.
+  waits for your approval, and **Roll Back to …** restores it. Runtime updates also wait for you: **Update to …** on
+  the Photos page stops Photos while it installs.
 - **Backups.** The Time Machine checks above also cover the photo library and Immich's database copies, and warn with a
   **Media isn't backed up** alert.
 

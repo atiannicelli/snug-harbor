@@ -92,7 +92,7 @@ func (d *Daemon) probeMedia(ctx context.Context) []seaworthy.Check {
 	case st.Setup.Error != nil:
 		setup.Result = seaworthy.Fail
 		setup.Message = st.Setup.Error
-		setup.Fix = model.Ptr("Open Settings › Media. Snug Harbor tries the setup again while Jellyfin runs.")
+		setup.Fix = model.Ptr("Open the Media page. Snug Harbor tries the setup again while Jellyfin runs.")
 	case !st.Setup.Done:
 		setup.Result = seaworthy.Warn
 		msg := "Snug Harbor sets Jellyfin up once it runs."
@@ -131,7 +131,7 @@ func (d *Daemon) probePhotos(ctx context.Context) []seaworthy.Check {
 	case "not_installed":
 		rt.Result = seaworthy.Fail
 		rt.Message = model.Ptr("Apple's container runtime, which runs Immich, isn't installed.")
-		rt.Fix = model.Ptr("Open Settings › Photos in the Snug Harbor app and install it.")
+		rt.Fix = model.Ptr("Open the Photos page in the Snug Harbor app and install it.")
 	case containers.StateWaitingForLogin:
 		rt.Result = seaworthy.Warn
 		rt.Message = model.Ptr("macOS won't start the container runtime until someone logs in, so " +
@@ -147,7 +147,7 @@ func (d *Daemon) probePhotos(ctx context.Context) []seaworthy.Check {
 	case st.Setup.Error != nil:
 		setup.Result = seaworthy.Fail
 		setup.Message = st.Setup.Error
-		setup.Fix = model.Ptr("Open Settings › Photos. Snug Harbor tries the setup again while Immich runs.")
+		setup.Fix = model.Ptr("Open the Photos page. Snug Harbor tries the setup again while Immich runs.")
 	case !st.Setup.Done:
 		setup.Result = seaworthy.Warn
 		msg := "Snug Harbor sets Immich up once it runs."

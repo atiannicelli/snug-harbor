@@ -240,22 +240,27 @@ struct DaemonStallNotice: View {
     }
 }
 
+/// Shown instead of a page while harbord isn't answering. The service's own controls are here, since the Status page
+/// they normally sit on can't load without it.
 struct ConnectionBanner: View {
-    var store: HarborStore
-    var openSettings: () -> Void
+    var env: AppEnvironment
 
     var body: some View {
-        if case .unreachable(let reason) = store.connection {
-            ContentUnavailableView {
-                Label("Can't reach harbord", systemImage: "bolt.horizontal.circle")
-            } description: {
-                Text("The Snug Harbor background service isn't answering. Open Settings to check it's installed and allowed to run.\n\(reason)")
-            } actions: {
-                HStack {
-                    Button("Try again") { Task { await store.refresh() } }
-                    Button("Open Settings…", action: openSettings)
+        if case .unreachable(let reason) = env.store.connection {
+            ScrollView {
+                VStack(spacing: 20) {
+                    ContentUnavailableView {
+                        Label("Can't reach harbord", systemImage: "bolt.horizontal.circle")
+                    } description: {
+                        Text("The Snug Harbor background service isn't answering. Check that it's installed and allowed to run.\n\(reason)")
+                    } actions: {
+                        Button("Try again") { Task { await env.store.refresh() } }
+                    }
+                    GroupBox { BackgroundServiceView(env: env).frame(maxWidth: .infinity, alignment: .leading).padding(4) }
+                        .frame(maxWidth: 480)
                 }
-                .fixedSize()
+                .padding(20)
+                .frame(maxWidth: .infinity)
             }
         }
     }

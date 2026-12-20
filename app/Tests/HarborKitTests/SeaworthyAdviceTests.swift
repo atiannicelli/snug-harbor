@@ -31,8 +31,8 @@ func run(_ checks: [Check], level: Schemas.SeaworthyLevel = .quick) -> Schemas.S
 
 @Suite struct SeaworthyAdviceTests {
     @Test(arguments: [
-        (Check.FixScreenPayload.services, "Services"), (.stores, "Stores"), (.storage, "Storage"), (.sharing, "Sharing"),
-        (.media, "Media settings"), (.photos, "Photos settings"),
+        (Check.FixScreenPayload.services, "Services"), (.stores, "Manifest"), (.storage, "Storage"), (.sharing, "Sharing"),
+        (.media, "Media"), (.photos, "Photos"),
     ])
     func labelsEveryScreen(screen: Check.FixScreenPayload, label: String) {
         #expect(Format.seaworthyScreen(screen) == label)
@@ -42,13 +42,15 @@ func run(_ checks: [Check], level: Schemas.SeaworthyLevel = .quick) -> Schemas.S
     @Test func destinationPrefersFixScreen() {
         let subject = Schemas.Subject(storeId: "st_1")
         #expect(SeaworthyAdvice.destination(check(screen: .sharing, subject: subject)) == .sharing)
-        #expect(SeaworthyAdvice.destination(check(screen: .media)) == .mediaSettings)
-        #expect(SeaworthyAdvice.destination(check(screen: .photos)) == .photosSettings)
+        #expect(SeaworthyAdvice.destination(check(screen: .media)) == .media)
+        #expect(SeaworthyAdvice.destination(check(screen: .photos)) == .photos)
+        // The API still says `stores`; the app sends it to the Manifest's stowed items.
+        #expect(SeaworthyAdvice.destination(check(screen: .stores)) == .stowed)
     }
 
     @Test func destinationFallsBackToTheSubject() {
         #expect(SeaworthyAdvice.destination(check(subject: .init(serviceId: .kiwix))) == .services)
-        #expect(SeaworthyAdvice.destination(check(subject: .init(storeId: "st_1"))) == .stores)
+        #expect(SeaworthyAdvice.destination(check(subject: .init(storeId: "st_1"))) == .stowed)
         #expect(SeaworthyAdvice.destination(check(subject: .init(dockId: "dk_1"))) == .storage)
         #expect(SeaworthyAdvice.destination(check()) == nil)
     }

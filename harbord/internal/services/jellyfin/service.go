@@ -1,6 +1,6 @@
 // Package jellyfin runs the stowed Jellyfin media server under the supervisor, completes its first-run setup
 // through Jellyfin's API, keeps its libraries pointed at the Snug Harbor media folders, manages the accounts of the
-// people in Settings › Media, and backs up Jellyfin's data before every version switch.
+// people on the Media page, and backs up Jellyfin's data before every version switch.
 package jellyfin
 
 import (
