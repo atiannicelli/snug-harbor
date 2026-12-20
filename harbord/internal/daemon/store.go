@@ -327,6 +327,19 @@ func (d *Daemon) storeList(ctx context.Context) ([]model.StoreEntry, error) {
 	return store.List[model.StoreEntry](ctx, d.db, store.KindStore, store.Query{})
 }
 
+// dockUsage is the docks.Usage the dock manager reports through the admin API: the size and number of the store entries
+// on a dock. The manager used to be built without one, so every dock showed 0 bytes and 0 items.
+func (d *Daemon) dockUsage(dockID string) (int64, int) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	entries, err := d.storeList(ctx)
+	if err != nil {
+		d.log.Warn("docks: read the store list for usage", "err", err)
+		return 0, 0
+	}
+	return docks.UsageOfEntries(entries, dockID)
+}
+
 func (d *Daemon) serviceList(ctx context.Context) []model.Service { return d.sup.Services(ctx) }
 
 func (d *Daemon) storeIDs(supplyID string) []string {

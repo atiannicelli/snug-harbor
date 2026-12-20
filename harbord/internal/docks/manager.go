@@ -35,6 +35,23 @@ type Record struct {
 // Usage reports the bytes and entry count harbord stores on a dock.
 type Usage func(dockID string) (bytes int64, entries int)
 
+// UsageOfEntries is what the store list holds on one dock: the sum of its entries' recorded sizes and how many entries
+// there are. An entry with no recorded size counts toward the number but adds no bytes. It is the same figure the stow
+// planner uses for a dock's stores_used_bytes, so the Storage page's drive cards and its totals agree.
+func UsageOfEntries(entries []model.StoreEntry, dockID string) (bytes int64, count int) {
+	for i := range entries {
+		e := &entries[i]
+		if e.DockID != dockID {
+			continue
+		}
+		count++
+		if e.Bytes != nil {
+			bytes += *e.Bytes
+		}
+	}
+	return bytes, count
+}
+
 // Manager merges discovered docks with stored records and serves the admin Dock view.
 type Manager struct {
 	disc  Discoverer

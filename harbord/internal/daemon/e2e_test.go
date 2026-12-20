@@ -264,6 +264,31 @@ func TestDevModeStowAndServeOffline(t *testing.T) {
 		t.Fatalf("stowing never downloaded from the origin: %v", o.requests())
 	}
 
+	// The Storage page's drive cards come from /docks. The dock manager was once built with no usage callback, so
+	// every drive said it held 0 bytes and 0 items however much was stowed.
+	entryBytes, _ := entry["bytes"].(float64)
+	if entryBytes <= 0 {
+		t.Fatalf("the stowed entry has no recorded size: %v", entry)
+	}
+	_, docksBody := admin(t, d, http.MethodGet, "/docks", nil)
+	var holder map[string]any
+	for _, dk := range docksBody["docks"].([]any) {
+		if m := dk.(map[string]any); m["id"] == entry["dock_id"] {
+			holder = m
+		}
+	}
+	if holder == nil {
+		t.Fatalf("no dock %v in %v", entry["dock_id"], docksBody)
+	}
+	if holder["stores_used_bytes"] != entryBytes || holder["entry_count"] != float64(1) {
+		t.Fatalf("the dock holding the entry reports %v bytes and %v items, want %v bytes and 1 item",
+			holder["stores_used_bytes"], holder["entry_count"], entryBytes)
+	}
+	_, storage := admin(t, d, http.MethodGet, "/storage", nil)
+	if totals, _ := storage["totals"].(map[string]any); totals == nil || totals["stores_used_bytes"] != entryBytes {
+		t.Fatalf("storage totals disagree with the dock: %v", storage["totals"])
+	}
+
 	// Stowed: from here on the origin must not hear from the daemon again.
 	o.reset()
 	checkServed(t, d.GatewayURL(), storeID)

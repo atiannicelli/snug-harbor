@@ -12,7 +12,7 @@ struct StorageView: View {
             VStack(alignment: .leading, spacing: 16) {
                 if let totals = store.storage?.totals {
                     HStack(spacing: 24) {
-                        Figure(title: "Snug Harbor uses", value: Format.bytes(totals.storesUsedBytes))
+                        Figure(title: "Stowed items", value: Format.bytes(totals.storesUsedBytes))
                         Figure(title: "Free on Snug Harbor drives", value: Format.bytes(totals.freeBytes))
                         Figure(title: "Total capacity", value: Format.bytes(totals.capacityBytes))
                     }
@@ -44,26 +44,39 @@ struct DockCard: View {
                     Spacer()
                     if let usage { FitBadge(label: usage.fit.label, color: usage.fit.color) }
                 }
-                let other = max(0, dock.capacityBytes - dock.freeBytes - dock.storesUsedBytes)
-                SegmentBar(segments: [
-                    .init(label: "Other files", bytes: other, color: .gray),
-                    .init(label: "Snug Harbor", bytes: dock.storesUsedBytes, color: .blue),
-                    .init(label: "Peak during resupply", bytes: max(0, (usage?.peakBytes ?? 0) - dock.storesUsedBytes), color: .purple, striped: true),
-                    .init(label: "Reserve", bytes: dock.reserveBytes, color: .orange, striped: true),
-                ], total: dock.capacityBytes, height: 16)
-                HStack(spacing: 24) {
-                    Figure(title: "Snug Harbor uses", value: Format.bytes(dock.storesUsedBytes), detail: "\(dock.entryCount) items")
-                    Figure(title: "Free", value: Format.bytes(dock.freeBytes))
-                    Figure(title: "Reserve", value: Format.bytes(dock.reserveBytes))
-                    if let usage {
-                        Figure(title: "Peak", value: Format.bytes(usage.peakBytes))
-                        Figure(title: "Headroom", value: Format.signedBytes(usage.headroomBytes), emphasis: usage.headroomBytes < 0 ? .red : nil)
+                let bar = StorageBar(
+                    capacity: dock.capacityBytes, free: dock.freeBytes, storesUsed: dock.storesUsedBytes,
+                    reserve: dock.reserveBytes, peak: usage?.peakBytes, fit: usage?.fit)
+                SegmentBar(segments: bar.segments.map(barSegment), total: dock.capacityBytes, height: 16)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(bar.summary)
+                // The key: exactly the parts drawn above, in the same colours.
+                FlowRow(spacing: 14) {
+                    ForEach(bar.legend) { part in
+                        LegendItem(label: "\(part.kind.label) · \(Format.bytes(part.bytes))", color: barColor(part.kind),
+                                   striped: barStriped(part.kind))
+                            .help(part.kind.explanation)
                     }
                 }
+                HStack(spacing: 24) {
+                    Figure(title: "Stowed items", value: Format.bytes(dock.storesUsedBytes), detail: "\(dock.entryCount) items")
+                    Figure(title: "Free", value: Format.bytes(dock.freeBytes))
+                    Figure(title: "Kept free", value: Format.bytes(dock.reserveBytes))
+                    if let usage {
+                        Figure(title: "Most space needed", value: Format.bytes(usage.peakBytes), detail: "at the busiest point of an update")
+                        Figure(title: "Spare after that", value: Format.signedBytes(usage.headroomBytes), emphasis: usage.headroomBytes < 0 ? .red : nil)
+                    }
+                }
+                // Not a key for the bar: what the stowed items are, by kind.
                 if let usage, !usage.byCategory.isEmpty {
-                    HStack(spacing: 12) {
-                        ForEach(usage.byCategory.sorted { $0.bytes > $1.bytes }.prefix(6)) { category in
-                            LegendItem(label: "\(Format.category(category.category)) \(Format.bytes(category.bytes))", color: categoryColor(category.category))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("What's stowed").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        FlowRow(spacing: 14) {
+                            ForEach(usage.byCategory.sorted { $0.bytes > $1.bytes }.prefix(6)) { category in
+                                Label("\(Format.category(category.category)) · \(Format.bytes(category.bytes))",
+                                      systemImage: Format.categorySymbol(category.category))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
@@ -85,6 +98,10 @@ struct DockCard: View {
             }
             .padding(4)
         }
+    }
+
+    private func barSegment(_ part: StorageBar.Segment) -> SegmentBar.Segment {
+        .init(label: part.kind.label, bytes: part.bytes, color: barColor(part.kind), striped: barStriped(part.kind))
     }
 
     private func issueText(_ issue: Schemas.Dock.IssuesPayloadPayload) -> String {
