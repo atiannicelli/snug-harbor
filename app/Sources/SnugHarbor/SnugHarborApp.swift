@@ -16,6 +16,13 @@ struct SnugHarborApp: App {
             MenuBarLabel(store: delegate.env.store)
         }
         .menuBarExtraStyle(.window)
+        .commands {
+            // The app is in the Dock now, so it has a menu bar of its own: Settings… with the usual shortcut.
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { delegate.showSettings() }
+                    .keyboardShortcut(",", modifiers: .command)
+            }
+        }
     }
 }
 
@@ -54,12 +61,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         observeOnboarding()
+        // Open the window so a launch from Spotlight, the Dock or Finder shows something. If setup turns out to be
+        // needed it opens over this and hides it. A login item starts quietly, with only the menu bar icon.
+        if !Self.launchedAsLoginItem { showMain(env.screen) }
         Task { await env.start() }
     }
 
+    /// Closing the window leaves Snug Harbor running, as it always has: harbord and the menu bar icon don't depend on it.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// A click on the Dock icon, or opening the app again, brings the window back when it was closed or hidden.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if !hasVisibleWindows { showMain(env.screen) }
         return true
+    }
+
+    /// Whether macOS started the app at login (a Login Items entry), as opposed to the user opening it.
+    private static var launchedAsLoginItem: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              event.eventID == AEEventID(kAEOpenApplication)
+        else { return false }
+        return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
     }
 
     func showMain(_ screen: Screen) {
@@ -86,6 +108,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         onboardingWindow = window
+        // Setup is the first thing to see: hide the main window, which setup reopens when it finishes.
+        mainWindow?.orderOut(nil)
         present(window)
     }
 
@@ -131,6 +155,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func present(_ window: NSWindow) {
+        // A minimized window isn't visible, so a Dock click would otherwise order it front but leave it in the Dock.
+        if window.isMiniaturized { window.deminiaturize(nil) }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }
