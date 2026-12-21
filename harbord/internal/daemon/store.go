@@ -100,6 +100,7 @@ func (d *Daemon) openStores(ctx context.Context) error {
 		Library:   kiwix.AskLibrary{S: d.kiwix},
 		Places:    askPlaces{ix: d.index},
 		Documents: d.docs,
+		PromptDir: filepath.Join(d.cfg.StateDir, "ask"),
 		Log:       d.log.With("component", "ask"),
 	})
 	if err != nil {

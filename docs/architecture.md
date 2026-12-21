@@ -235,6 +235,7 @@ Snug Harbor keeps its own state on the internal disk:
   catalog/             # catalog.json, regions.json and their .minisig files (last good copy)
   kiwix/library.xml    # generated: every active ZIM on every dock
   maps/styles/         # generated MapLibre styles
+  ask/                # the admin's Ask prompt: prompt.default.md (generated) and prompt.md (optional)
   run/admin.sock       # admin API socket
   run/*.pid
 /Library/Logs/SnugHarbor/
@@ -544,6 +545,24 @@ The orchestrator:
 
 Every source the answer used becomes a numbered `citation` that links to the local page, map point or document, so
 people can check the answer.
+
+**Changing the prompt.** The prompt is a template that the admin can replace with a file, with no rebuild and no
+restart. `harbord` keeps a folder, `/Library/Application Support/SnugHarbor/ask/`, which it creates with an ACL that
+lets members of `admin` edit in it from Finder, like the media folders:
+
+| File | What it is |
+|---|---|
+| `prompt.default.md` | The built-in prompt, rewritten at every start, to copy from. Don't edit it |
+| `prompt.md` | The admin's prompt. It never exists until the admin creates it (`cp prompt.default.md prompt.md`), and it replaces the built-in template while it's there |
+
+`harbord` checks `prompt.md` before every message, so a saved edit applies to the next one, and deleting the file goes
+back to the built-in prompt. `{{date}}` is today's date and `{{rules}}` is where the library rules go: when to search,
+how to cite, and what to say when an answer is from memory. `harbord` writes them for each message from its mode and
+tools, so a file that leaves out `{{rules}}` gets them at the end, and rewriting the personality can't switch off
+looking things up or the "from memory" disclosure. HTML comments in the file aren't sent to the model. The admin's
+`extra_instructions` setting is still added after the prompt. A file that is empty, over 32 KB, not UTF-8 text or not
+readable by `_harbor` is ignored with a warning in the log, and the built-in prompt is used. Create the file readable
+by everyone (the default), because `harbord` runs as another user.
 
 **Answers from memory.** In `auto` the model may answer without searching. The portal marks every finished answer that
 made no tool call with "Answered from memory. Not looked up in the library." and a **Check in library** button, which
