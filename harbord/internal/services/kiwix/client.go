@@ -457,7 +457,7 @@ func (s *Service) Search(ctx context.Context, q SearchQuery) (*SearchResults, er
 	if err != nil {
 		return nil, err
 	}
-	res.Total = feed.Channel.Total
+	res.Total = parseCount(feed.Channel.Total)
 	for _, it := range feed.Channel.Items {
 		id, rest, ok := s.splitContentLink(it.Link)
 		if !ok {
@@ -491,7 +491,8 @@ func (s *Service) Search(ctx context.Context, q SearchQuery) (*SearchResults, er
 
 type searchFeed struct {
 	Channel struct {
-		Total int `xml:"http://a9.com/-/spec/opensearch/1.1/ totalResults"`
+		// Total is text because kiwix-serve groups the digits of a big count ("3,000"), which a number can't read.
+		Total string `xml:"http://a9.com/-/spec/opensearch/1.1/ totalResults"`
 		Items []struct {
 			Title       string `xml:"title"`
 			Link        string `xml:"link"`
@@ -504,6 +505,22 @@ type searchFeed struct {
 			WordCount string `xml:"wordCount"`
 		} `xml:"item"`
 	} `xml:"channel"`
+}
+
+// parseCount reads a number kiwix-serve wrote for people, such as "3,000" or "1 234", and gives 0 for anything else.
+func parseCount(s string) int {
+	var digits strings.Builder
+	for _, r := range s {
+		switch {
+		case r >= '0' && r <= '9':
+			digits.WriteRune(r)
+		case r == ',' || r == '.' || r == ' ' || r == '\u00a0' || r == '\u202f' || r == '\'':
+		default:
+			return 0
+		}
+	}
+	n, _ := strconv.Atoi(digits.String())
+	return n
 }
 
 func (s *Service) searchFeed(ctx context.Context, vals url.Values) (*searchFeed, error) {
