@@ -475,13 +475,12 @@ const (
 
 func validMode(m string) bool { return m == modeAuto || m == modeAlways || m == modeOff }
 
-// systemPrompt builds the instructions for one answer. tools are the tools on offer: with none, the model is
-// told it is answering from its own knowledge and must not claim to have checked anything.
-func systemPrompt(st Settings, mode string, tools []ollamaapi.Tool, now time.Time) string {
+// rules is the part of the system prompt that makes the library work: when to search, how to cite, and what to say
+// when an answer comes from memory. It is generated from the mode and the tools on offer, and it is always in the
+// prompt, even when the admin replaces the rest with their own prompt file. With no tools, the model is told it is
+// answering from its own knowledge and must not claim to have checked anything.
+func rules(mode string, tools []ollamaapi.Tool) string {
 	var b strings.Builder
-	b.WriteString("You are the assistant in Snug Harbor, a private AI that runs on a computer in this home. It works " +
-		"with no internet, so you can't browse the web or know recent events. You are a general assistant: chat " +
-		"naturally, and help with writing, explaining, brainstorming, planning, maths, code and translation.\n\n")
 	switch {
 	case len(tools) == 0:
 		b.WriteString("You aren't searching the library for this answer, so everything you say comes from your own " +
@@ -514,13 +513,17 @@ func systemPrompt(st Settings, mode string, tools []ollamaapi.Tool, now time.Tim
 			"what you know, marked as not from the library.\n")
 		writeTools(&b, tools)
 	}
-	b.WriteString("\nFor medical or emergency questions, give clear practical steps and say when to get professional help. " +
-		"Answer in the language of the question, in Markdown, and keep replies as short as the question deserves.\n")
-	fmt.Fprintf(&b, "\nToday is %s.\n", now.Format("Monday 2 January 2006"))
+	return strings.TrimSpace(b.String())
+}
+
+// systemPrompt builds the instructions for one answer from the prompt template (the built-in one, or the admin's
+// prompt file), the rules for the mode and tools, the date and the admin's extra instructions.
+func systemPrompt(st Settings, tmpl, mode string, tools []ollamaapi.Tool, now time.Time) string {
+	out := renderPrompt(tmpl, rules(mode, tools), now)
 	if x := strings.TrimSpace(st.ExtraInstructions); x != "" {
-		b.WriteString("\n" + x + "\n")
+		out += "\n" + x + "\n"
 	}
-	return b.String()
+	return out
 }
 
 func writeTools(b *strings.Builder, tools []ollamaapi.Tool) {
@@ -555,7 +558,7 @@ func (s *Service) orchestrate(r *run) error {
 	for _, t := range tools {
 		offered[t.Function.Name] = true
 	}
-	msgs := append([]ollamaapi.Message{{Role: "system", Content: systemPrompt(st, mode, tools, s.now())}}, r.history...)
+	msgs := append([]ollamaapi.Message{{Role: "system", Content: systemPrompt(st, s.promptTemplate(), mode, tools, s.now())}}, r.history...)
 	msgs = append(msgs, ollamaapi.Message{Role: "user", Content: r.req.content})
 	var think *bool
 	if r.model.has("thinking") {

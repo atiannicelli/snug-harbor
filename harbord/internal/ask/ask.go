@@ -119,6 +119,9 @@ type Options struct {
 	// Documents serves the session document routes and is cleaned up with sessions. May be nil.
 	Documents *documents.Service
 
+	// PromptDir is the folder for the admin's prompt file (see prompt.go). Empty means the built-in prompt only.
+	PromptDir string
+
 	// ClientID returns the request's client id; nil reads the harbor_client cookie.
 	ClientID func(r *http.Request) string
 
@@ -157,6 +160,9 @@ type Service struct {
 	runs     map[string]*run   // assistant message id → run
 
 	settingsMu sync.Mutex
+
+	promptMu sync.Mutex
+	prompt   promptCache
 
 	cacheMu   sync.Mutex
 	cacheAt   time.Time
@@ -209,6 +215,10 @@ func New(opts Options) (*Service, error) {
 // Start marks answers left queued or generating by a previous run as failed and sweeps expired sessions hourly
 // until ctx ends.
 func (s *Service) Start(ctx context.Context) error {
+	if err := s.setupPromptDir(ctx); err != nil {
+		// The built-in prompt still works, so a folder problem isn't worth stopping Ask for.
+		s.log.Warn("setting up the Ask prompt folder", "dir", s.opts.PromptDir, "err", err)
+	}
 	if err := s.recover(ctx); err != nil {
 		return err
 	}
