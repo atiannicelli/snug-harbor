@@ -170,8 +170,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ================================================================================
-github.com/klauspost/compress v1.20.5
-https://pkg.go.dev/github.com/klauspost/compress@v1.20.5
+github.com/klauspost/compress v1.21.0
+https://pkg.go.dev/github.com/klauspost/compress@v1.21.0
 --------------------------------------------------------------------------------
 Copyright (c) 2012 The Go Authors. All rights reserved.
 Copyright (c) 2019 Klaus Post. All rights reserved.
@@ -511,8 +511,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ================================================================================
-github.com/mattn/go-sqlite3 v1.14.54
-https://pkg.go.dev/github.com/mattn/go-sqlite3@v1.14.54
+github.com/mattn/go-sqlite3 v1.14.55
+https://pkg.go.dev/github.com/mattn/go-sqlite3@v1.14.55
 --------------------------------------------------------------------------------
 The MIT License (MIT)
 
