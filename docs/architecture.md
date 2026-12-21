@@ -519,7 +519,17 @@ sequenceDiagram
 
 The orchestrator:
 
-1. Adds a system prompt that tells the model to answer from the tools, cite sources and say when it doesn't know.
+1. Adds a system prompt that makes the model a general chat assistant that can search the library when that helps.
+   Each message has a **mode**, which picks the prompt:
+   - `auto` (the default): the model decides. It is told to search for health, safety, doses, nearby places, the user's
+     documents and specific facts someone might rely on, and not to search for chat, writing, maths, code or
+     follow-ups. If it answers a health, safety or factual question from memory, it says so and offers to check. It
+     cites `[n]` only for claims that come from tool results.
+   - `always`: the strict mode. The model looks things up before answering and cites every fact, and says plainly when
+     the tools don't have the answer.
+   - `off`: no tools. The model answers from its own knowledge and is told not to claim it checked a source.
+
+   A model without the `tools` capability always answers as `off`.
 2. Calls Ollama's `/api/chat` with the tools below, then runs any tool calls and feeds back the results. It stops after
    six rounds.
 3. Streams everything to the browser as server-sent events (`queued`, `start`, `token`, `thinking`, `tool_call`,
@@ -535,16 +545,24 @@ The orchestrator:
 Every source the answer used becomes a numbered `citation` that links to the local page, map point or document, so
 people can check the answer.
 
-**Models.** The admin picks the chat model (default: the largest stowed model that has the `tools` capability and fits
-memory) and the embedding model. Models without tool support (for example Gemma 3) are offered only for vision. The
-admin API accepts and stores a `vision_model`, but nothing uses it yet.
+**Answers from memory.** In `auto` the model may answer without searching. The portal marks every finished answer that
+made no tool call with "Answered from memory. Not looked up in the library." and a **Check in library** button, which
+asks the same question again in `always` mode. The mark comes from the message's tool calls, not from the model, so it
+doesn't depend on the model saying so. The portal's **Library** control (Auto, Always look up, Off) sets the mode for
+the next messages and is remembered in the browser; it is hidden when nothing can be searched.
+
+**Models.** The admin picks the chat model and the embedding model. The default is the largest stowed model that has
+the `tools` capability and fits memory. If no stowed model has tools, the largest chat model that fits is used, and
+Ask is plain chat with no library lookups. An admin can also pick a model without tools, such as Gemma 3, and it chats
+the same way. The admin API accepts and stores a `vision_model`, but nothing uses it yet.
 Ollama keeps a model loaded for 30 minutes after its last use. Snug Harbor requests are queued, one generation at a time per
 model. When eight are waiting, new requests get `503` with `Retry-After`.
 
-**Not medical advice.** Small local models make things up, including medicine doses. The first time a browser opens
-Ask, the portal shows a notice that answers are not medical advice, can be wrong (including doses and dosages) and
-should be checked against the stowed references and, when possible, a professional. A short version stays under the
-question box at all times.
+**Not medical advice.** Small local models make things up, including medicine doses, and in `auto` they may answer a
+health question without looking it up. The first time a browser opens Ask, the portal shows a notice that answers are
+not medical advice, can be wrong (including doses and dosages) and should be checked against the stowed references and,
+when possible, a professional. A short version stays under the question box at all times, and answers from memory are
+marked as such.
 
 **Sessions.** LAN users don't have accounts. The gateway gives each browser a random `harbor_client` cookie, and Ask
 sessions belong to that cookie. A browser lists only its own sessions. Sessions are deleted after 30 days without use.

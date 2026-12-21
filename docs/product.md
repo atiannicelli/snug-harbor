@@ -103,7 +103,7 @@ The portal at `http://harbor.local` works on any phone, tablet or laptop browser
 | **Home** | Whether the internet is up, what's stowed and how fresh it is, and the IP address and QR code |
 | **Library** | Search across every encyclopedia, manual and guide, and read them in the browser |
 | **Maps** | Pan and zoom the regional map and world overview; search for places and addresses; find the nearest hospital, pharmacy, shelter, water or fuel. Browsers don't share location with a plain-http page, so on the LAN you long-press the map to mark where you are |
-| **Ask** | Chat with the local AI. Answers come from your library and maps, with links to the local pages they used. Upload a document to ask about it (if the admin allows uploads) |
+| **Ask** | Chat with the local AI about anything. It looks things up in your library and maps when that helps, and then links to the local pages it used. When it answers from memory, it says so and offers to check the library. A **Library** control switches between Auto, Always look up and Off. Upload a document to ask about it (if the admin allows uploads) |
 | **Learn** *(Phase 2)* | Kolibri courses and Khan Academy exercises |
 | **Media** *(Phase 2)* | Movies, TV, music and audiobooks through Jellyfin at `http://harbor.local/media`, with a QR code for setting up the Jellyfin apps on phones and TVs |
 | **Photos** *(Phase 3)* | The household's photo library through Immich at `http://harbor.local:2283`. The Immich phone app backs up the phone's photos to the Mac whenever it's on the home Wi-Fi |
@@ -155,7 +155,7 @@ Regional maps scale with the region; the sizes above use Massachusetts.
 - The Kiwix library.
 - Overture maps (regional extracts and a world overview) with a local map style.
 - Offline place and address search.
-- Ollama with the built-in Ask chat, using library and places tools, and document upload.
+- Ollama with the built-in Ask chat, which can also use library and places tools, plus document upload.
 - The LAN gateway, Bonjour, the sharing switch and automatic sharing on home networks.
 - The portal.
 - The menu-bar app and onboarding wizard.

@@ -148,8 +148,24 @@ function placeCitation(name: string): Omit<Citation, 'n'> {
   };
 }
 
-function stowPlanFor(question: string, docs: StoredDocument[]): StowPlan {
+/** An answer from the model's own knowledge: no tools, no citations. */
+function chatPlan(question: string): StowPlan {
+  const q = question.trim().toLowerCase();
+  const greeting = /^(hi|hello|hey|thanks|thank you)\b/.test(q);
+  return {
+    thinking: greeting ? 'A friendly message. No need to look anything up.' : 'I will answer from what I know, without searching the library.',
+    tools: [],
+    citations: [],
+    text: greeting
+      ? 'Hello! I can chat, help you write or plan something, or look things up in your library and maps. What would you like to do?'
+      : "From what I know: that's a good question, and I'm answering from memory without searching the library, so check anything that matters.",
+  };
+}
+
+/** `lookup` is the "always look up" mode, which searches even for a greeting. */
+function stowPlanFor(question: string, docs: StoredDocument[], lookup = false): StowPlan {
   const q = question.toLowerCase();
+  if (!lookup && /^\s*(hi|hello|hey|thanks|thank you)\b/.test(q)) return chatPlan(question);
   if (/hypotherm|cold|freez/.test(q)) {
     return {
       thinking: 'They are asking about someone who is very cold. I should check the medical books for hypothermia first aid, then find the nearest hospital on the map.',
@@ -235,7 +251,7 @@ export interface StartResult {
   userMessage: Message;
 }
 
-export function startAnswer(s: SessionRecord, content: string, think: boolean, tools: ToolName[] | undefined): StartResult {
+export function startAnswer(s: SessionRecord, content: string, think: boolean, tools: ToolName[] | undefined, mode?: string): StartResult {
   const userMessage: Message = {
     id: nextId('msg'),
     role: 'user',
@@ -270,12 +286,12 @@ export function startAnswer(s: SessionRecord, content: string, think: boolean, t
   const position = waiting;
   waiting++;
   if (position > 0) emit(answer, { type: 'queued', message_id: message.id, position, depth: waiting });
-  const run = queueTail.then(() => generate(s, answer, userMessage, content, think, tools));
+  const run = queueTail.then(() => generate(s, answer, userMessage, content, think, tools, mode));
   queueTail = run.catch(() => undefined);
   return { answer, userMessage };
 }
 
-async function generate(s: SessionRecord, answer: Answer, user: Message, content: string, think: boolean, allowed?: ToolName[]): Promise<void> {
+async function generate(s: SessionRecord, answer: Answer, user: Message, content: string, think: boolean, allowed?: ToolName[], mode?: string): Promise<void> {
   const m = answer.message;
   const slow = /\bslow\b/i.test(content);
   const fail = /\bfail\b/i.test(content);
@@ -284,7 +300,8 @@ async function generate(s: SessionRecord, answer: Answer, user: Message, content
   try {
     m.state = 'generating';
     emit(answer, { type: 'start', message_id: m.id, user_message_id: user.id, model: MODEL });
-    const stowPlan = stowPlanFor(content, s.documents);
+    // No tools offered (library off) means the model answers from its own knowledge.
+    const stowPlan = allowed && allowed.length === 0 ? chatPlan(content) : stowPlanFor(content, s.documents, mode === 'always');
     if (think) {
       for (const piece of chunks(stowPlan.thinking)) {
         if (answer.stop) break;

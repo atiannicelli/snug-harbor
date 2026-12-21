@@ -23,13 +23,13 @@ test('shows the medical notice once, then keeps a short one under the box', { ta
   await expect(note).toContainText('a professional');
 
   await page.reload();
-  await expect(page.getByRole('heading', { level: 2, name: 'Ask the stores' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Ask or chat' })).toBeVisible();
   await expect(notice).toBeHidden();
 });
 
 test('streams an answer with thinking, tool calls and citations', async ({ page }) => {
   await page.goto('/#/ask');
-  await expect(page.getByRole('heading', { level: 2, name: 'Ask the stores' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Ask or chat' })).toBeVisible();
   await expectAccessible(page);
 
   await page.getByRole('textbox', { name: 'Your question' }).fill('Someone is very cold and shivering. Is it hypothermia?');
@@ -104,6 +104,40 @@ test('stops an answer', async ({ page }) => {
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(answer).toHaveAttribute('aria-busy', 'false');
   await expect(answer).toContainText(/Stopped/i);
+});
+
+test('chats without looking anything up, says so, and can check in the library', async ({ page }) => {
+  await page.goto('/#/ask');
+  await expect(page.getByLabel('Library')).toHaveValue('auto');
+
+  await page.getByRole('textbox', { name: 'Your question' }).fill('hello');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  const answer = page.locator('article.message-assistant').last();
+  await expect(answer).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 });
+  await expect(answer).toContainText('Hello!');
+  await expect(answer.getByText(/Looked things up/)).toHaveCount(0);
+  await expect(answer).toContainText('Answered from memory. Not looked up in the library.');
+
+  await answer.getByRole('button', { name: 'Check in library' }).click();
+  await expect(page.locator('article.message-assistant')).toHaveCount(2);
+  const checked = page.locator('article.message-assistant').last();
+  await expect(checked).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 });
+  await expect(checked).not.toContainText('Answered from memory');
+});
+
+test('turning the library off answers from memory and remembers the choice', async ({ page }) => {
+  await page.goto('/#/ask');
+  await page.getByLabel('Library').selectOption('off');
+  await page.getByRole('textbox', { name: 'Your question' }).fill('How do I purify water without a filter?');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  const answer = page.locator('article.message-assistant').last();
+  await expect(answer).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 });
+  await expect(answer.getByText(/Looked things up/)).toHaveCount(0);
+  await expect(answer.getByRole('list', { name: 'Sources' })).toHaveCount(0);
+  await expect(answer).toContainText('Not looked up in the library.');
+
+  await page.reload();
+  await expect(page.getByLabel('Library')).toHaveValue('off');
 });
 
 test('explains when Ask is not stowed', async ({ page }) => {

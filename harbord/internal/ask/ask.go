@@ -1,5 +1,6 @@
-// Package ask is the portal's Ask chat: a local Ollama model that answers from the stores through tools, with
-// numbered citations, a FIFO generation queue, server-sent events and sessions owned by the browser's cookie.
+// Package ask is the portal's Ask chat: a local Ollama model that chats and, when it helps, answers from the stores
+// through tools with numbered citations. It has a FIFO generation queue, server-sent events and sessions owned by
+// the browser's cookie.
 package ask
 
 import (
@@ -19,9 +20,8 @@ import (
 
 // Unavailable reasons reported by Info and in section_unavailable problems.
 const (
-	ReasonNoModel      = "no_model"
-	ReasonNoToolsModel = "no_tools_model"
-	ReasonServiceDown  = "service_down"
+	ReasonNoModel     = "no_model"
+	ReasonServiceDown = "service_down"
 )
 
 // Settings is the part of the admin AiSettings that Ask and documents use.
@@ -327,8 +327,10 @@ func (s *Service) stowed(ctx context.Context) (models []Model, up bool) {
 	return models, up
 }
 
-// chatModel picks the chat model: the configured one when it's stowed and supports tools, otherwise the largest
-// stowed tools model that fits the GPU budget (the smallest one when none fits). reason is "" when Ask can run.
+// chatModel picks the chat model: the configured one when it's stowed, otherwise the largest stowed model with the
+// tools capability that fits the GPU budget (the smallest one when none fits). When no stowed model has tools, the
+// same rule picks among the chat models, and Ask is plain chat with no library lookups. reason is "" when Ask can
+// run.
 func (s *Service) chatModel(ctx context.Context) (*Model, string) {
 	st := s.settings(ctx)
 	models, up := s.stowed(ctx)
@@ -347,30 +349,31 @@ func (s *Service) chatModel(ctx context.Context) (*Model, string) {
 		}
 		return nil, ReasonNoModel
 	}
-	if len(tools) == 0 {
-		return nil, ReasonNoToolsModel
+	candidates := tools
+	if len(candidates) == 0 {
+		candidates = chat
 	}
 	pick := func() Model {
 		if st.ChatModel != "" {
-			for _, m := range tools {
+			for _, m := range chat {
 				if m.StoreID == st.ChatModel || m.Name == st.ChatModel {
 					return m
 				}
 			}
 		}
-		sort.SliceStable(tools, func(i, j int) bool {
-			if tools[i].RAMBytes != tools[j].RAMBytes {
-				return tools[i].RAMBytes > tools[j].RAMBytes
+		sort.SliceStable(candidates, func(i, j int) bool {
+			if candidates[i].RAMBytes != candidates[j].RAMBytes {
+				return candidates[i].RAMBytes > candidates[j].RAMBytes
 			}
-			return tools[i].Name < tools[j].Name
+			return candidates[i].Name < candidates[j].Name
 		})
 		budget := s.opts.Budget()
-		for _, m := range tools {
+		for _, m := range candidates {
 			if sysinfo.Fit(m.RAMBytes, budget) != sysinfo.TooLarge {
 				return m
 			}
 		}
-		return tools[len(tools)-1]
+		return candidates[len(candidates)-1]
 	}
 	m := pick()
 	if !up {
@@ -499,6 +502,10 @@ func (s *Service) Info(ctx context.Context) Info {
 		info.Model = mi
 	}
 	avail := s.toolAvailability(ctx, "")
+	if m != nil && !m.has("tools") {
+		// A model without the tools capability chats but can't search, so no tool is on offer.
+		avail = map[string]bool{}
+	}
 	for _, t := range toolDefs {
 		info.Tools = append(info.Tools, ToolInfo{Name: t.name, Available: avail[t.name], Description: t.summary})
 	}
