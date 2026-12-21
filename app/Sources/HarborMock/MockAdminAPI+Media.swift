@@ -47,7 +47,7 @@ extension MockAdminAPI {
             version: media.rolledBack?.to ?? entry.version, path: "/media/", serverUrls: base,
             drive: dock.map {
                 .init(dockId: $0.id, name: $0.name, kind: $0.kind == ._internal ? ._internal : .external, online: online,
-                      capacityBytes: $0.capacityBytes, freeBytes: $0.freeBytes, mediaBytes: 612_400_000_000, mediaFiles: 1843)
+                      capacityBytes: $0.capacityBytes, freeBytes: $0.freeBytes, mediaBytes: Self.mockMediaBytes, mediaFiles: 1843)
             },
             folders: online ? Self.mediaLibraries.map { .init(library: $0.name, path: "\(root)/\($0.name)") } : [],
             setup: .init(

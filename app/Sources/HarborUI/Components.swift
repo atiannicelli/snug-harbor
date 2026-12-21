@@ -88,33 +88,75 @@ struct SegmentBar: View {
         var bytes: Int64
         var color: Color
         var striped = false
+        /// Drawn at `tallHeight`, so a part of the bar stands out from the rest.
+        var isTall = false
+    }
+
+    /// Neighbouring segments of the same height, drawn as one block so its ends are rounded and its inside is not.
+    private struct Run: Identifiable {
+        var id: Int
+        var isTall: Bool
+        var segments: [Segment]
     }
 
     var segments: [Segment]
     var total: Int64
+    /// The height of ordinary segments.
     var height: CGFloat = 14
+    /// The height of tall segments; the same as `height` when nil.
+    var tallHeight: CGFloat?
+
+    private var runs: [Run] {
+        var runs: [Run] = []
+        for segment in segments where segment.bytes > 0 {
+            if let last = runs.last, last.isTall == segment.isTall {
+                runs[runs.count - 1].segments.append(segment)
+            } else {
+                runs.append(Run(id: runs.count, isTall: segment.isTall, segments: [segment]))
+            }
+        }
+        return runs
+    }
+
+    /// Each segment's width (see `BarLayout`), by segment id.
+    private func widths(in width: CGFloat) -> [String: CGFloat] {
+        let visible = segments.filter { $0.bytes > 0 }
+        let widths = BarLayout.widths(for: visible.map(\.bytes), total: total, available: Double(width))
+        return Dictionary(uniqueKeysWithValues: zip(visible.map(\.id), widths.map { CGFloat($0) }))
+    }
 
     var body: some View {
+        let tall = max(tallHeight ?? height, height)
         GeometryReader { proxy in
-            HStack(spacing: 1) {
-                ForEach(segments.filter { $0.bytes > 0 }) { segment in
-                    let width = max(2, proxy.size.width * CGFloat(Double(segment.bytes) / Double(max(total, 1))))
-                    Rectangle()
-                        .fill(segment.color.opacity(segment.striped ? 0.45 : 1))
-                        .overlay {
-                            if segment.striped {
-                                Stripes().stroke(segment.color, lineWidth: 1).clipped()
-                            }
+            let widths = widths(in: proxy.size.width)
+            HStack(alignment: .center, spacing: 1) {
+                ForEach(runs) { run in
+                    HStack(spacing: 1) {
+                        ForEach(run.segments) { segment in
+                            let width = widths[segment.id] ?? 2
+                            Rectangle()
+                                .fill(segment.color.opacity(segment.striped ? 0.45 : 1))
+                                .overlay {
+                                    if segment.striped {
+                                        Stripes().stroke(segment.color, lineWidth: 1).clipped()
+                                    }
+                                }
+                                .frame(width: width)
+                                .help("\(segment.label): \(Format.bytes(segment.bytes))")
                         }
-                        .frame(width: width)
-                        .help("\(segment.label): \(Format.bytes(segment.bytes))")
+                    }
+                    .frame(height: run.isTall ? tall : height)
+                    .clipShape(RoundedRectangle(cornerRadius: run.isTall ? 6 : 3))
                 }
                 Spacer(minLength: 0)
             }
+            .frame(maxHeight: .infinity, alignment: .center)
         }
-        .frame(height: height)
-        .background(Color.secondary.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .frame(height: tall)
+        // The empty track: the free space, at the ordinary height.
+        .background(alignment: .center) {
+            RoundedRectangle(cornerRadius: 3).fill(Color.secondary.opacity(0.12)).frame(height: height)
+        }
     }
 }
 
@@ -131,11 +173,16 @@ private struct Stripes: Shape {
     }
 }
 
-/// The colour of each part of a drive's bar. The key beside the bar uses the same function, so they can't drift apart.
-func barColor(_ kind: StorageBar.Kind) -> Color {
-    switch kind {
+/// The colour of each part of a drive's bar. The key under the bar uses the same function, so they can't drift apart.
+/// A stowed type has the colour it has everywhere else in the app (`categoryColor`). Photos and media get colours no
+/// type uses, so the two things that live outside the stowed items are easy to pick out.
+func barColor(_ part: StorageBar.Part) -> Color {
+    switch part {
     case .other: .gray
-    case .stores: .blue
+    case .photos: Color(red: 0.88, green: 0.32, blue: 0.52)
+    case .media: Color(red: 0.36, green: 0.46, blue: 0.78)
+    case .stowed(let category): categoryColor(category)
+    case .stowedUnsorted: .blue
     case .extra: .purple
     case .free: Color.secondary.opacity(0.12)
     case .reserve: .orange
@@ -143,8 +190,27 @@ func barColor(_ kind: StorageBar.Kind) -> Color {
 }
 
 /// Parts that are space set aside rather than data are striped, so they read differently from used space without colour.
-func barStriped(_ kind: StorageBar.Kind) -> Bool {
-    kind == .extra || kind == .reserve
+func barStriped(_ part: StorageBar.Part) -> Bool {
+    part == .extra || part == .reserve
+}
+
+/// One entry of the key under a drive's bar: the part's symbol and name in its colour, and how big it is.
+struct StorageKeyItem: View {
+    var part: StorageBar.Part
+    var bytes: Int64
+
+    /// The bar's colour, except for free space, whose colour in the bar is nearly invisible.
+    private var color: Color { part == .free ? .secondary : barColor(part) }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: part.symbol).foregroundStyle(color)
+            // Mixed a little toward the text colour, so the paler hues (yellow, mint) stay readable as text.
+            Text("\(part.label) · \(Format.bytes(bytes))").foregroundStyle(color.mix(with: .primary, by: 0.3))
+        }
+        .font(.caption)
+        .help(part.explanation)
+    }
 }
 
 /// Lays its children out in a row and wraps to the next line when they run out of width, for keys and tag lists.

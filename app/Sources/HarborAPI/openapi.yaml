@@ -2974,6 +2974,32 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CategoryBytes'
+        holdings:
+          description: 'What Snug Harbor keeps on this dock besides its store entries: the Immich photo library and the Jellyfin
+
+            media folders. `stores_used_bytes` and `by_category` cover only store entries, so without this the photos and
+
+            media all read as "everything else". A holding is left out until its folder has been counted, which the
+
+            services do in the background.
+
+            '
+          type: array
+          items:
+            $ref: '#/components/schemas/DockHolding'
+    DockHolding:
+      type: object
+      required:
+      - kind
+      - bytes
+      properties:
+        kind:
+          type: string
+          enum:
+          - photos
+          - media
+        bytes:
+          $ref: '#/components/schemas/Bytes'
     CategoryBytes:
       type: object
       required:

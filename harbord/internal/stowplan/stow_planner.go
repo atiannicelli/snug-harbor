@@ -45,6 +45,8 @@ type Config struct {
 	GPUBudget func() int64
 	// Bandwidth returns the measured download speed in bytes per second, or 0 when unknown.
 	Bandwidth func() int64
+	// Holdings returns what Snug Harbor keeps on a dock besides its store entries (photos, media). Optional.
+	Holdings func(dockID string) []model.DockHolding
 	// Available reports whether an item belongs to a phase this build implements (default: phase mvp).
 	Available func(*manifest.Supply) bool
 	Now       func() time.Time

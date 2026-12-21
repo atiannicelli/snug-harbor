@@ -34,6 +34,9 @@ type DockUsage struct {
 	HeadroomBytes   int64                 `json:"headroom_bytes"`
 	Fit             string                `json:"fit"`
 	ByCategory      []model.CategoryBytes `json:"by_category"`
+	// Holdings are the photo library and media folders on this dock. They aren't store entries, so StoresUsedBytes
+	// leaves them out; without them they would all read as "everything else".
+	Holdings []model.DockHolding `json:"holdings"`
 }
 
 // StorageTrendPoint is the admin StorageTrendPoint schema: one dock's use on one day.
@@ -61,9 +64,13 @@ func (p *StowPlanner) Storage(ctx context.Context) (*StorageOverview, error) {
 			continue
 		}
 		vp := Figures(w.input(v), fps[v.ID])
+		holdings := []model.DockHolding{}
+		if p.cfg.Holdings != nil {
+			holdings = append(holdings, p.cfg.Holdings(v.ID)...)
+		}
 		out.Docks = append(out.Docks, DockUsage{DockID: v.ID, Name: v.Name, State: v.State, CapacityBytes: v.CapacityBytes,
 			FreeBytes: v.FreeBytes, StoresUsedBytes: vp.StoresUsedBytes, ReserveBytes: vp.ReserveBytes, PeakBytes: vp.PeakBytes,
-			HeadroomBytes: vp.HeadroomBytes, Fit: vp.Fit, ByCategory: vp.ByCategory})
+			HeadroomBytes: vp.HeadroomBytes, Fit: vp.Fit, ByCategory: vp.ByCategory, Holdings: holdings})
 		out.Totals.CapacityBytes += v.CapacityBytes
 		out.Totals.FreeBytes += v.FreeBytes
 		out.Totals.StoresUsedBytes += vp.StoresUsedBytes

@@ -36,7 +36,7 @@ extension MockAdminAPI {
             runtime: running ? .running : .stopped, runtimeVersion: "1.7.1",
             runtimePackage: "\(dock?.mountPoint ?? "/Volumes/Media")/SnugHarbor/runtimes/runtime-container/container-1.7.1-installer-signed.pkg",
             runtimeInstalled: photos.runtimeInstalled, storeId: entry.id, version: photos.rolledBack?.to ?? entry.version, serverUrls: urls,
-            library: online ? "\(root)/Photos" : nil, libraryBytes: online ? 184_300_000_000 : nil,
+            library: online ? "\(root)/Photos" : nil, libraryBytes: online ? Self.mockPhotosBytes : nil,
             drive: dock.map {
                 .init(dockId: $0.id, name: $0.name, online: online, capacityBytes: $0.capacityBytes, freeBytes: $0.freeBytes)
             },

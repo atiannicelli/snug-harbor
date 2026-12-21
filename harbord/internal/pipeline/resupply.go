@@ -486,6 +486,10 @@ func (p *Pipeline) runResupply(h *handle) error {
 					total += f.Bytes
 				}
 			}
+			// An external store has no files for the pipeline to add up; the adapter says how big it is.
+			if total == 0 {
+				total = v.StoredBytes
+			}
 		} else {
 			n.Path = versionPath(root, it, e.ID, v.ID, prev.Path)
 		}

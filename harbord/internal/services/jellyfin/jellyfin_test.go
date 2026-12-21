@@ -310,6 +310,36 @@ func newHarness(t *testing.T) *harness {
 	return h
 }
 
+// Immich keeps its photo library in Media/Photos, so the media count must not include it, or a drive holding both
+// would show the photos twice.
+func TestMediaUsageCountsOnlyTheLibraryFolders(t *testing.T) {
+	h := newHarness(t)
+	media := filepath.Join(h.dir, "Media")
+	write := func(rel string, n int) {
+		p := filepath.Join(media, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, make([]byte, n), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("Movies/a.mkv", 100)
+	write("Movies/extras/b.mkv", 20)
+	write("TV/show/s01e01.mkv", 50)
+	write("Music/song.flac", 5)
+	write("Audiobooks/book.m4b", 1)
+	write("Photos/upload/1.jpg", 1000) // Immich's library: not media
+	write(".DS_Store", 7)              // not in any library
+	h.svc.countUsage(media)
+	h.svc.mu.Lock()
+	got, files := h.svc.usage.bytes, h.svc.usage.files
+	h.svc.mu.Unlock()
+	if got != 176 || files != 5 {
+		t.Errorf("media = %d bytes in %d files, want 176 bytes in 5 files (Photos and stray files left out)", got, files)
+	}
+}
+
 func defaultRun(ctx context.Context, name string, args ...string) ([]byte, error) {
 	return exec.CommandContext(ctx, name, args...).CombinedOutput()
 }

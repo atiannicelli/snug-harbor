@@ -118,6 +118,7 @@ func (d *Daemon) openStores(ctx context.Context) error {
 		Registry:  d.reg,
 		Docks:     d.vols,
 		Settings:  d.set.Get,
+		Holdings:  d.dockHoldings,
 		Bus:       d.bus,
 		Log:       d.log.With("component", "stow_plan"),
 		Env:       env,
@@ -338,6 +339,23 @@ func (d *Daemon) dockUsage(dockID string) (int64, int) {
 		return 0, 0
 	}
 	return docks.UsageOfEntries(entries, dockID)
+}
+
+// dockHoldings is what the Storage page shows for a dock besides its stowed items: the photo library and the media
+// folders, when they are on it and have been counted. Both services count in the background, so this never waits on disk.
+func (d *Daemon) dockHoldings(dockID string) []model.DockHolding {
+	out := []model.DockHolding{}
+	if d.photos != nil {
+		if id, bytes, ok := d.photos.Holding(); ok && id == dockID {
+			out = append(out, model.DockHolding{Kind: model.HoldingPhotos, Bytes: bytes})
+		}
+	}
+	if d.media != nil {
+		if id, bytes, ok := d.media.Holding(); ok && id == dockID {
+			out = append(out, model.DockHolding{Kind: model.HoldingMedia, Bytes: bytes})
+		}
+	}
+	return out
 }
 
 func (d *Daemon) serviceList(ctx context.Context) []model.Service { return d.sup.Services(ctx) }

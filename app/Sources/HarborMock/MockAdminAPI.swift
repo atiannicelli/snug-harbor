@@ -34,6 +34,10 @@ public actor MockAdminAPI: APIProtocol {
     var photos = MockPhotos()
     /// Free plus SnugHarbor-used bytes per dock, so free space follows what Snug Harbor stores.
     var available: [String: Int64] = [:]
+
+    /// What the Media and Photos pages report, and what the Storage page then lists as held on the drive.
+    static let mockMediaBytes: Int64 = 612_400_000_000
+    static let mockPhotosBytes: Int64 = 184_300_000_000
     var counter = 0
     var ticker: Task<Void, Never>?
 

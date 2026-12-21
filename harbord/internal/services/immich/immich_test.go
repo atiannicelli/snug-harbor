@@ -792,6 +792,11 @@ func TestBackupWarning(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(lib, "IMG_0001.HEIC"), []byte("photo"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// The service counts the library in the background as soon as it runs, and keeps that count for ten minutes, so the
+	// empty library counted at start-up has to be forgotten for this photo to be seen.
+	h.svc.mu.Lock()
+	h.svc.usage = usageCache{}
+	h.svc.mu.Unlock()
 	h.svc.libraryUsage(lib)
 	for i := 0; i < 100; i++ {
 		if n, ok := h.svc.libraryUsage(lib); ok && n > 0 {

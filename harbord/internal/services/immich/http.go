@@ -279,6 +279,23 @@ func (s *Service) libraryUsage(dir string) (int64, bool) {
 	return n, ok
 }
 
+// Holding is the size of the photo library and the dock it is on, for the Storage page. ok is false while Immich isn't
+// stowed, its drive is offline or the first count hasn't finished.
+func (s *Service) Holding() (dockID string, bytes int64, ok bool) {
+	s.mu.Lock()
+	srv := s.server
+	s.mu.Unlock()
+	if srv == nil {
+		return "", 0, false
+	}
+	lib, found := s.Library()
+	if !found {
+		return "", 0, false
+	}
+	bytes, ok = s.libraryUsage(lib)
+	return srv.dockID, bytes, ok
+}
+
 // Status returns Immich's status.
 func (s *Service) Status(ctx context.Context) Status {
 	state, reason := s.SupervisorState()

@@ -164,6 +164,7 @@ func (Adapter) Check(ctx context.Context, env *core.Env, req core.Request) (*cor
 	return &core.Version{
 		ID:          VersionID(m.Digest),
 		ContentHash: "sha256:" + m.Digest,
+		StoredBytes: m.Bytes(),
 		Meta: map[string]any{
 			"model": c.PullName(), "digest": "sha256:" + m.Digest, "bytes": m.Bytes(), "layers": len(m.Layers),
 		},
