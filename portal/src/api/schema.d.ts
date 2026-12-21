@@ -802,7 +802,7 @@ export type components = {
          * @description `not_stowed`: nothing is stowed for it. `coming_later`: a later phase. `service_down`: its service isn't
          *     running. `dock_offline`: its drive isn't mounted. `no_search_index`: maps are stowed but not the search
          *     index. `no_address_index`: the search index has no addresses. `no_model`: no chat model is stowed.
-         *     `no_tools_model`: no stowed chat model supports tools. `waiting_for_login`: Photos starts when the admin
+         *     `no_tools_model`: no longer reported, because a model without tools can still chat. `waiting_for_login`: Photos starts when the admin
          *     logs in to the Mac.
          * @enum {string|null}
          */
@@ -1427,6 +1427,14 @@ export type components = {
             content: string;
             /** @description Tools the model may use for this answer. Defaults to every available tool; `[]` turns tools off. */
             tools?: components["schemas"]["ToolName"][];
+            /**
+             * @description How the model uses the library for this answer. `auto` (the default) lets it chat and search when that
+             *     helps; `always` makes it look things up first and cite its sources; `off` offers no tools, so the answer
+             *     comes from the model's own knowledge. A model without the `tools` capability always answers as `off`.
+             * @default auto
+             * @enum {string}
+             */
+            mode?: "auto" | "always" | "off";
             /**
              * @description Ask a thinking-capable model to show its reasoning. Ignored by other models.
              * @default false

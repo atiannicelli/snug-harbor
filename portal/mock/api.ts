@@ -888,8 +888,12 @@ export function createMockApi(): MockApi {
       if (!content) throw invalid('/content', 'Type a question');
       if (content.length > 8000) throw invalid('/content', 'Questions can be up to 8,000 characters');
       if (ask.queueDepth() >= askInfo(state).queue.max) throw new HttpProblem(503, 'queue_full', 'Too many questions are waiting', {}, { 'Retry-After': '20' });
-      const tools = Array.isArray(body.tools) ? (body.tools as ToolName[]) : undefined;
-      const { answer } = ask.startAnswer(session, content, body.think !== false, tools);
+      if (body.mode !== undefined && !['auto', 'always', 'off'].includes(body.mode as string)) {
+        throw invalid('/mode', 'Choose auto, always or off');
+      }
+      // The library off means no tools, whatever else was asked for.
+      const tools = body.mode === 'off' ? [] : Array.isArray(body.tools) ? (body.tools as ToolName[]) : undefined;
+      const { answer } = ask.startAnswer(session, content, body.think !== false, tools, body.mode as string | undefined);
       writeSse(req, res, answer, 0);
       return true;
     }

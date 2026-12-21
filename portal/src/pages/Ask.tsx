@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { PageProps } from '../app';
 import { api, isAbort, isApiError } from '../api/client';
-import type { AskInfo, AskSession, Citation, Document, Message, ToolCall, ToolName } from '../api/types';
+import type { AskInfo, AskSession, Citation, Document, Message, MessageCreate, ToolCall, ToolName } from '../api/types';
 import {
   addUserMessage,
   applyAskEvent,
@@ -26,11 +26,28 @@ const DISCLAIMER =
   'Not medical advice. Answers can be wrong, including doses and dosages. Check them against the stowed references and, when you can, a professional.';
 
 const SUGGESTIONS = [
+  'Help me plan a week of meals from pantry staples',
   'How do I purify water without a filter?',
   'What are the signs of hypothermia and how do I treat it?',
   'Where is the nearest hospital?',
-  'How do I splint a broken arm?',
 ];
+
+type Mode = NonNullable<MessageCreate['mode']>;
+const MODE_KEY = 'harbor.ask-library';
+const MODES: { value: Mode; label: string }[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'always', label: 'Always look up' },
+  { value: 'off', label: 'Off' },
+];
+
+function savedMode(): Mode {
+  try {
+    const v = localStorage.getItem(MODE_KEY);
+    return MODES.some((m) => m.value === v) ? (v as Mode) : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
 
 const TOOL_TEXT: Record<ToolName, string> = {
   search_library: 'Searched the library',
@@ -66,6 +83,7 @@ export default function Ask({ route }: PageProps) {
   const [stopping, setStopping] = useState(false);
   const [text, setText] = useState(prefill);
   const [think, setThink] = useState(true);
+  const [mode, setMode] = useState<Mode>(savedMode);
   const [sidebar, setSidebar] = useState(false);
   const [renaming, setRenaming] = useState(false);
 
@@ -81,6 +99,8 @@ export default function Ask({ route }: PageProps) {
   const unfinished = lastUnfinishedAnswer(chat.messages);
   const busy = sending || unfinished !== null;
   const canThink = Boolean(askInfo?.model?.capabilities.includes('thinking'));
+  // Whether the model can search the library at all: it needs the tools capability and something stowed to search.
+  const canSearch = Boolean(askInfo?.tools.some((t) => t.available));
   useDocumentTitle(session?.title && session.title !== 'New conversation' ? session.title : 'Ask');
 
   useEffect(() => {
@@ -214,7 +234,26 @@ export default function Ask({ route }: PageProps) {
     return created;
   }
 
-  async function send(raw: string) {
+  function changeMode(next: Mode) {
+    setMode(next);
+    try {
+      localStorage.setItem(MODE_KEY, next);
+    } catch {
+      // Private browsing: the choice lasts until the page closes.
+    }
+  }
+
+  /** Asks the question that led to an unchecked answer again, this time looking it up first. */
+  function checkInLibrary(message: Message) {
+    const at = chat.messages.findIndex((m) => m.id === message.id);
+    const question = chat.messages
+      .slice(0, Math.max(at, 0))
+      .reverse()
+      .find((m) => m.role === 'user');
+    if (question) void send(question.content, 'always');
+  }
+
+  async function send(raw: string, override?: Mode) {
     const content = raw.trim();
     if (!content || busy || !askInfo?.available) return;
     setBanner(null);
@@ -232,7 +271,11 @@ export default function Ask({ route }: PageProps) {
     setChat((c) => addUserMessage(c, tempId(), content, new Date().toISOString()));
     try {
       await follow(target.id, (signal) =>
-        api.sendMessage(target.id, { content, ...(canThink ? { think } : {}) }, signal),
+        api.sendMessage(
+          target.id,
+          { content, ...(canSearch ? { mode: override ?? mode } : {}), ...(canThink ? { think } : {}) },
+          signal,
+        ),
       );
     } catch (err) {
       setChat((c) => dropPendingUser(c));
@@ -475,6 +518,7 @@ export default function Ask({ route }: PageProps) {
                 message={message}
                 queue={message === unfinished ? chat.queue : null}
                 reconnecting={message === unfinished ? reconnecting : null}
+                onCheck={canSearch && !busy ? () => checkInLibrary(message) : undefined}
               />
             ),
           )}
@@ -529,7 +573,7 @@ export default function Ask({ route }: PageProps) {
               ref={textRef}
               rows={1}
               value={text}
-              placeholder="Ask about first aid, water, food, repairs, places…"
+              placeholder="Ask anything, or chat. It can look things up in your library…"
               enterkeyhint="send"
               maxLength={8000}
               onInput={(e) => {
@@ -568,6 +612,18 @@ export default function Ask({ route }: PageProps) {
                     <Icon name="attach" />
                   </button>
                 </>
+              )}
+              {canSearch && (
+                <label class="toggle">
+                  Library
+                  <select value={mode} onChange={(e) => changeMode(e.currentTarget.value as Mode)}>
+                    {MODES.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               )}
               {canThink && (
                 <label class="toggle">
@@ -643,10 +699,12 @@ function EmptyAsk({ info, onPick, disabled }: { info: AskInfo | undefined; onPic
   return (
     <div class="ask-empty">
       <Icon name="spark" size={36} />
-      <h2>Ask the stores</h2>
+      <h2>Ask or chat</h2>
       <p class="muted">
         {info?.model ? `${info.model.title} runs on the Snug Harbor Mac, so it works without the internet.` : ''}{' '}
-        {tools.length > 0 && 'It can look things up in the library and on the map and will show its sources.'}
+        {tools.length > 0
+          ? 'Chat with it about anything. It can also look things up in the library and on the map, and then it shows its sources. When it answers from memory, it says so.'
+          : 'Chat with it about anything. It can’t search the library with this model, so its answers come from memory.'}
       </p>
       <div class="chips">
         {SUGGESTIONS.map((q) => (
@@ -711,14 +769,19 @@ function AssistantMessage({
   message,
   queue,
   reconnecting,
+  onCheck,
 }: {
   message: Message;
   queue: { position: number; depth: number } | null;
   reconnecting: number | null;
+  /** Re-asks the question with a library lookup; undefined when the library can't be searched right now. */
+  onCheck?: (() => void) | undefined;
 }) {
   const html = useMemo(() => renderMarkdown(message.content, message.citations), [message.content, message.citations]);
   const finished = isFinished(message);
   const note = stateText(message);
+  // An answer that finished without a lookup came from the model's own knowledge. Say so, every time.
+  const fromMemory = message.state === 'complete' && message.content !== '' && message.tool_calls.length === 0;
   return (
     <article class="message message-assistant" aria-busy={!finished}>
       {message.state === 'queued' && (
@@ -738,10 +801,16 @@ function AssistantMessage({
       {message.content && <div class="prose" dangerouslySetInnerHTML={{ __html: html }} />}
       {!finished && message.state !== 'queued' && <span class="cursor" aria-hidden="true" />}
       {message.citations.length > 0 && <Citations citations={message.citations} />}
-      {(note || reconnecting || message.model) && (
+      {(note || reconnecting || message.model || fromMemory) && (
         <div class="message-foot">
           {note && (
             <span class={message.state === 'failed' ? 'badge badge-bad' : 'badge badge-warn'}>{note}</span>
+          )}
+          {fromMemory && <span class="from-memory">Answered from memory. Not looked up in the library.</span>}
+          {fromMemory && onCheck && (
+            <button type="button" class="button button-small button-secondary" onClick={onCheck}>
+              Check in library
+            </button>
           )}
           {reconnecting != null && <span>Reconnecting… (try {reconnecting})</span>}
           {finished && message.model && <span>{message.model}</span>}

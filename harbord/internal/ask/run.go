@@ -31,6 +31,8 @@ type messageRequest struct {
 	tools []string
 	all   bool
 	think bool
+	// mode is auto, always or off; "" means auto.
+	mode string
 }
 
 type event struct {
@@ -198,9 +200,8 @@ func (s *Service) announceLocked(model string) {
 
 func unavailable(reason string) error {
 	detail := map[string]string{
-		ReasonNoModel:      "No chat model is stowed.",
-		ReasonNoToolsModel: "No stowed chat model can use tools.",
-		ReasonServiceDown:  "Ollama isn't running.",
+		ReasonNoModel:     "No chat model is stowed.",
+		ReasonServiceDown: "Ollama isn't running.",
 	}[reason]
 	return problem.New(http.StatusServiceUnavailable, "section_unavailable", detail).
 		With("section", "ask").With("reason", reason)
@@ -464,32 +465,69 @@ func history(prior []storedMessage, budget int) []ollamaapi.Message {
 	return out
 }
 
-func systemPrompt(st Settings, tools []ollamaapi.Tool, now time.Time) string {
+// How Ask uses the library for one answer. Auto lets the model decide; always is the strict lookup-first mode; off
+// offers no tools.
+const (
+	modeAuto   = "auto"
+	modeAlways = "always"
+	modeOff    = "off"
+)
+
+func validMode(m string) bool { return m == modeAuto || m == modeAlways || m == modeOff }
+
+// systemPrompt builds the instructions for one answer. tools are the tools on offer: with none, the model is
+// told it is answering from its own knowledge and must not claim to have checked anything.
+func systemPrompt(st Settings, mode string, tools []ollamaapi.Tool, now time.Time) string {
 	var b strings.Builder
-	b.WriteString("You are the assistant in Snug Harbor, an offline library on this computer. The internet may be down, " +
-		"so you can only use the books, maps and documents stored here.\n\n")
-	if len(tools) > 0 {
+	b.WriteString("You are the assistant in Snug Harbor, a private AI that runs on a computer in this home. It works " +
+		"with no internet, so you can't browse the web or know recent events. You are a general assistant: chat " +
+		"naturally, and help with writing, explaining, brainstorming, planning, maths, code and translation.\n\n")
+	switch {
+	case len(tools) == 0:
+		b.WriteString("You aren't searching the library for this answer, so everything you say comes from your own " +
+			"knowledge, which can be wrong or out of date. Don't invent citations or claim to have checked a source. " +
+			"For health, medicine, doses, safety or emergency questions, or any specific fact someone might rely on, " +
+			"say briefly that you haven't checked it against the library.\n")
+	case mode == modeAlways:
 		b.WriteString("Rules:\n" +
 			"- Look things up with your tools before answering questions about facts, health, safety, places or the user's documents.\n" +
 			"- Answer from the tool results. Every source in a result has a number like [1]. Cite each fact with the number of " +
 			"its source in square brackets, for example [1] or [2][3]. Only use numbers that appear in tool results.\n" +
 			"- If the tools don't have the answer, say plainly that you couldn't find it offline instead of guessing, and " +
 			"suggest what to look up.\n")
-		b.WriteString("\nTools:\n")
-		for _, t := range tools {
-			b.WriteString("- " + t.Function.Name + ": " + t.Function.Description + "\n")
-		}
-	} else {
-		b.WriteString("You have no offline sources for this answer. Answer from what you know, say that you couldn't " +
-			"check it against offline sources, and don't invent citations.\n")
+		writeTools(&b, tools)
+	default:
+		b.WriteString("You can also search the books, maps and documents stored on this computer. They are reliable, so " +
+			"use them when accuracy matters.\n\n" +
+			"Rules:\n" +
+			"- Searching is best for health, medicine, doses, safety and emergency questions, for places near the user, " +
+			"for the user's own documents, for a specific fact (a figure, date, name or procedure) someone might rely on, " +
+			"and whenever the user asks you to look something up or for sources.\n" +
+			"- Don't search for greetings, opinions, writing, editing, brainstorming, maths, code, translation, or " +
+			"follow-ups you can answer from the conversation.\n" +
+			"- If you answer a health, safety or factual question from memory instead of searching, say so in one short " +
+			"sentence, for example \"I didn't look this up in the library\", and offer to check it.\n" +
+			"- Every source in a tool result has a number like [1]. Cite facts taken from a source with its number in " +
+			"square brackets, for example [1] or [2][3]. Only use numbers that appear in tool results, and never put " +
+			"numbers on things you say from your own knowledge.\n" +
+			"- If you searched and the tools had nothing useful, say so plainly instead of guessing. You may then offer " +
+			"what you know, marked as not from the library.\n")
+		writeTools(&b, tools)
 	}
 	b.WriteString("\nFor medical or emergency questions, give clear practical steps and say when to get professional help. " +
-		"Answer in the language of the question, in Markdown, and keep it short.\n")
+		"Answer in the language of the question, in Markdown, and keep replies as short as the question deserves.\n")
 	fmt.Fprintf(&b, "\nToday is %s.\n", now.Format("Monday 2 January 2006"))
 	if x := strings.TrimSpace(st.ExtraInstructions); x != "" {
 		b.WriteString("\n" + x + "\n")
 	}
 	return b.String()
+}
+
+func writeTools(b *strings.Builder, tools []ollamaapi.Tool) {
+	b.WriteString("\nTools:\n")
+	for _, t := range tools {
+		b.WriteString("- " + t.Function.Name + ": " + t.Function.Description + "\n")
+	}
 }
 
 // orchestrate runs the chat loop: up to MaxToolRounds rounds of tool calls, then a final answer.
@@ -504,12 +542,20 @@ func (s *Service) orchestrate(r *run) error {
 		numCtx = defaultCtx
 	}
 	maxChars := min(max(numCtx*4/3, 2000), 24000)
-	tools := s.chatTools(ctx, r.sessionID, r.req.tools, r.req.all)
+	mode := r.req.mode
+	if mode == "" {
+		mode = modeAuto
+	}
+	// A model without the tools capability, or a turn with the library off, is plain chat.
+	var tools []ollamaapi.Tool
+	if mode != modeOff && r.model.has("tools") {
+		tools = s.chatTools(ctx, r.sessionID, r.req.tools, r.req.all)
+	}
 	offered := map[string]bool{}
 	for _, t := range tools {
 		offered[t.Function.Name] = true
 	}
-	msgs := append([]ollamaapi.Message{{Role: "system", Content: systemPrompt(st, tools, s.now())}}, r.history...)
+	msgs := append([]ollamaapi.Message{{Role: "system", Content: systemPrompt(st, mode, tools, s.now())}}, r.history...)
 	msgs = append(msgs, ollamaapi.Message{Role: "user", Content: r.req.content})
 	var think *bool
 	if r.model.has("thinking") {

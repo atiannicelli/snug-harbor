@@ -712,8 +712,12 @@ func TestInfoAndModelChoice(t *testing.T) {
 		t.Errorf("configured chat model %+v", m)
 	}
 	f.patch(t, `{"chat_model": "`+gemma3.StoreID+`"}`)
+	if m := f.svc.ChatModel(ctx); m == nil || m.Name != "gemma3:4b" {
+		t.Errorf("a configured model without tools should still chat, got %+v", m)
+	}
+	f.patch(t, `{"chat_model": null}`)
 	if m := f.svc.ChatModel(ctx); m == nil || m.Name != "qwen3:14b" {
-		t.Errorf("a configured model without tools should fall back, got %+v", m)
+		t.Errorf("the automatic choice should prefer a model with tools, got %+v", m)
 	}
 	if m := f.svc.EmbeddingChoice(ctx); m == nil || m.StoreID != nomic.StoreID {
 		t.Errorf("embedding model %+v", m)
@@ -730,7 +734,6 @@ func TestInfoAndModelChoice(t *testing.T) {
 		down          bool
 		reason, admin string
 	}{
-		{stowed: []Model{gemma3, nomic}, inst: []Model{gemma3, nomic}, reason: ReasonNoToolsModel, admin: "no_tools_model"},
 		{stowed: []Model{nomic}, inst: []Model{nomic}, reason: ReasonNoModel, admin: "no_model"},
 		{stowed: []Model{qwen8}, inst: []Model{qwen8}, down: true, reason: ReasonServiceDown, admin: "ollama_down"},
 	} {
@@ -980,7 +983,7 @@ func TestAnswerWithTools(t *testing.T) {
 		t.Errorf("citations without tools: %+v", m.Citations)
 	}
 	r3 := f.ol.requests()[3]
-	if len(r3.Tools) != 0 || !strings.Contains(r3.Messages[0].Content, "no offline sources") {
+	if len(r3.Tools) != 0 || !strings.Contains(r3.Messages[0].Content, "aren't searching the library") {
 		t.Errorf("tools [] should send no tools: %v", toolNames(r3))
 	}
 	var hist []string
@@ -1544,5 +1547,77 @@ func TestStartAndCloseCanRace(t *testing.T) {
 		go func() { defer wg.Done(); f.svc.Close() }()
 		wg.Wait()
 		f.svc.Close() // a second Close is fine, and waits for anything Start did get going
+	}
+}
+
+func TestChatModes(t *testing.T) {
+	f := newFixture(t, nil)
+	sid := f.newSession(t, "client-a")
+
+	// The default is auto: tools are offered, and the prompt lets the model chat and decide.
+	f.ol.push(reply{content: []string{"Hi! What are you up to?"}})
+	_, evs := f.ask(t, sid, "client-a", `{"content":"hello"}`)
+	if got := types(evs); got != "start,token,done" {
+		t.Errorf("events: %s", got)
+	}
+	if m := doneMessage(t, evs[len(evs)-1]); len(m.ToolCalls) != 0 || len(m.Citations) != 0 {
+		t.Errorf("a greeting looked things up: %+v", m)
+	}
+	r0 := f.ol.requests()[0]
+	p := r0.Messages[0].Content
+	if len(r0.Tools) == 0 || !strings.Contains(p, "Don't search for greetings") ||
+		!strings.Contains(p, "I didn't look this up in the library") || strings.Contains(p, "Look things up with your tools before") {
+		t.Errorf("auto mode: tools %v, prompt %q", toolNames(r0), p)
+	}
+
+	// Always is the strict lookup-first prompt.
+	f.ol.push(reply{content: []string{"ok"}})
+	f.ask(t, sid, "client-a", `{"content":"burns?","mode":"always"}`)
+	r1 := f.ol.requests()[1]
+	if len(r1.Tools) == 0 || !strings.Contains(r1.Messages[0].Content, "Look things up with your tools before") {
+		t.Errorf("always mode: tools %v, prompt %q", toolNames(r1), r1.Messages[0].Content)
+	}
+
+	// Off sends no tools and tells the model not to claim it checked anything.
+	f.ol.push(reply{content: []string{"ok"}})
+	f.ask(t, sid, "client-a", `{"content":"burns?","mode":"off"}`)
+	r2 := f.ol.requests()[2]
+	if len(r2.Tools) != 0 || !strings.Contains(r2.Messages[0].Content, "haven't checked it against the library") {
+		t.Errorf("off mode: tools %v, prompt %q", toolNames(r2), r2.Messages[0].Content)
+	}
+
+	resp, b := f.do(t, http.MethodPost, "/api/v1/ask/sessions/"+sid+"/messages", `{"content":"x","mode":"strict"}`, "client-a")
+	wantStatus(t, resp, b, http.StatusUnprocessableEntity, "")
+}
+
+func TestChatWithAModelThatHasNoTools(t *testing.T) {
+	f := newFixture(t, nil)
+	f.setModels([]Model{gemma3, nomic}, gemma3, nomic)
+	ctx := context.Background()
+
+	if ok, reason := f.svc.Available(ctx); !ok || reason != "" {
+		t.Fatalf("a model without tools should still chat: %v %q", ok, reason)
+	}
+	resp, b := f.do(t, http.MethodGet, "/api/v1/ask", "", "")
+	wantStatus(t, resp, b, http.StatusOK, "")
+	info := decode[Info](t, b)
+	if !info.Available || info.Model == nil || info.Model.Name != "gemma3:4b" {
+		t.Fatalf("info: %s", b)
+	}
+	for _, tl := range info.Tools {
+		if tl.Available {
+			t.Errorf("tool %s offered with a model that can't use tools", tl.Name)
+		}
+	}
+
+	sid := f.newSession(t, "client-a")
+	f.ol.push(reply{content: []string{"Sure."}})
+	_, evs := f.ask(t, sid, "client-a", `{"content":"hello"}`)
+	if got := types(evs); got != "start,token,done" {
+		t.Errorf("events: %s", got)
+	}
+	r := f.ol.requests()[0]
+	if len(r.Tools) != 0 || !strings.Contains(r.Messages[0].Content, "aren't searching the library") {
+		t.Errorf("tools %v, prompt %q", toolNames(r), r.Messages[0].Content)
 	}
 }

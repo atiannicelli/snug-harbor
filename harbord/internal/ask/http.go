@@ -225,6 +225,7 @@ func parseMessage(r *http.Request) (messageRequest, error) {
 		Content *string          `json:"content"`
 		Tools   *json.RawMessage `json:"tools"`
 		Think   *bool            `json:"think"`
+		Mode    *string          `json:"mode"`
 	}
 	if err := api.Decode(r, &body, false); err != nil {
 		return messageRequest{}, err
@@ -263,6 +264,13 @@ func parseMessage(r *http.Request) (messageRequest, error) {
 	}
 	if body.Think != nil {
 		req.think = *body.Think
+	}
+	if body.Mode != nil {
+		if !validMode(*body.Mode) {
+			errs = append(errs, problem.FieldError{Pointer: "/mode", Message: "must be auto, always or off"})
+		} else {
+			req.mode = *body.Mode
+		}
 	}
 	if len(errs) > 0 {
 		return req, problem.InvalidParams("invalid message", errs...)
