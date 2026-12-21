@@ -23,6 +23,8 @@ struct StorageView: View {
             }
             .padding(20)
         }
+        // The photo and media sizes are counted in the background, so keep asking while the page is open.
+        .task { await store.followStorage() }
     }
 }
 

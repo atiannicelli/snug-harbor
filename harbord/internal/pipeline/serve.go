@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/atiannicelli/snug-harbor/harbord/internal/alerts"
@@ -45,6 +46,7 @@ func (p *Pipeline) Reconcile(ctx context.Context) {
 	seen := make(map[string]bool, len(entries))
 	for i := range entries {
 		seen[entries[i].ID] = true
+		p.backfillExternalBytes(ctx, &entries[i])
 		if entries[i].Version != nil {
 			p.reconcileEntry(ctx, entries[i].ID)
 		}
@@ -59,6 +61,32 @@ func (p *Pipeline) Reconcile(ctx context.Context) {
 	p.servMu.Unlock()
 	for _, id := range gone {
 		p.reconcileEntry(ctx, id)
+	}
+}
+
+// backfillExternalBytes records the size of an external store (an Ollama model) that was stowed with 0 bytes. Until
+// the size was taken from the adapter's version, these entries were recorded as empty, so AI models counted for nothing
+// on the Storage page. The adapter's size is in the entry's metadata ("bytes"), so no download or Ollama call is needed.
+func (p *Pipeline) backfillExternalBytes(ctx context.Context, e *model.StoreEntry) {
+	if e.Version == nil || (e.Bytes != nil && *e.Bytes > 0) {
+		return
+	}
+	it := p.item(e.SupplyID)
+	if it == nil || !p.external(it) {
+		return
+	}
+	n, err := strconv.ParseInt(e.Internal.Meta["bytes"], 10, 64)
+	if err != nil || n <= 0 {
+		return
+	}
+	if _, err := p.UpdateEntry(ctx, e.ID, func(x *model.StoreEntry) error {
+		if x.Bytes != nil && *x.Bytes > 0 {
+			return errUnchanged
+		}
+		x.Bytes = &n
+		return nil
+	}); err != nil {
+		p.cfg.Log.Warn("pipeline: record the size of an external store", "store", e.ID, "err", err)
 	}
 }
 

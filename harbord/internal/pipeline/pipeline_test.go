@@ -56,6 +56,13 @@ func (a *fakeAdapter) setVersion(item, id string, bytes int64) {
 	a.versions[item] = &core.Version{ID: id, Files: []core.RemoteFile{{Name: "data.bin", Bytes: bytes}}}
 }
 
+// setStoredVersion is a version the way the Ollama adapter makes one: no files, and the size it keeps itself.
+func (a *fakeAdapter) setStoredVersion(item, id string, stored int64) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.versions[item] = &core.Version{ID: id, StoredBytes: stored, Meta: map[string]any{"bytes": stored}}
+}
+
 func (a *fakeAdapter) Check(ctx context.Context, env *core.Env, req core.Request) (*core.Version, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -1103,6 +1110,62 @@ func TestExternalStore(t *testing.T) {
 	}
 	if v, _ := h.llm.get(id); v != "" {
 		t.Errorf("still served: %q", v)
+	}
+}
+
+// The real Ollama adapter reports no files, so the pipeline has nothing to add up for a model. It must use the size the
+// adapter reports, or every AI model is recorded as 0 bytes (which is what the Storage page showed).
+func TestExternalStoreWithNoFilesRecordsTheSizeTheAdapterReports(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	h.ext.setStoredVersion("llm", "sha-1", 2_500_000_000)
+	id := h.addEntry("llm", "vol1")
+	if j := h.resupply(id, false); j.State != model.JobSucceeded {
+		t.Fatalf("pull: %s %+v", j.State, j.Error)
+	}
+	e := h.entry(id)
+	if e.Bytes == nil || *e.Bytes != 2_500_000_000 {
+		t.Fatalf("recorded size = %v, want 2500000000", e.Bytes)
+	}
+	// The same entry counts toward its drive's stowed bytes.
+	if used, count := docks.UsageOfEntries([]model.StoreEntry{*e}, "vol1"); used != 2_500_000_000 || count != 1 {
+		t.Errorf("drive usage = %d bytes in %d entries", used, count)
+	}
+}
+
+// Models stowed before that fix were recorded as 0 bytes. Their size is still in the entry's metadata, so it is
+// filled in at start-up without a download.
+func TestReconcileRecordsTheSizeOfAnExternalStoreStowedAsEmpty(t *testing.T) {
+	h := newHarness(t)
+	put := func(supply string, bytes *int64, meta map[string]string) string {
+		id := h.addEntry(supply, "vol1")
+		e := h.entry(id)
+		e.State, e.Version, e.Bytes = model.StoreReady, model.Ptr("sha-1"), bytes
+		e.Internal.Meta = meta
+		if err := h.db.Put(h.ctx, store.KindStore, id, e); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	zero, kept := model.Ptr[int64](0), model.Ptr[int64](777)
+	empty := put("llm", zero, map[string]string{"bytes": "5200000000", "model": "qwen3:4b"})
+	nilBytes := put("llm", nil, map[string]string{"bytes": "1000"})
+	sized := put("llm", kept, map[string]string{"bytes": "999999"})
+	noMeta := put("llm", zero, nil)
+	// An ordinary store of 0 bytes isn't touched: its size comes from its files, not from the adapter.
+	ordinary := put("wiki", zero, map[string]string{"bytes": "123"})
+
+	h.p.Reconcile(h.ctx)
+	h.p.Reconcile(h.ctx) // idempotent
+
+	for id, want := range map[string]int64{empty: 5_200_000_000, nilBytes: 1000, sized: 777, noMeta: 0, ordinary: 0} {
+		got := int64(-1)
+		if b := h.entry(id).Bytes; b != nil {
+			got = *b
+		}
+		if got != want {
+			t.Errorf("entry %s: bytes = %d, want %d", id, got, want)
+		}
 	}
 }
 

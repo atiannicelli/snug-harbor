@@ -60,6 +60,9 @@ type Version struct {
 	// release. Two checks returning the same ID mean nothing changed.
 	ID    string       `json:"id"`
 	Files []RemoteFile `json:"files"`
+	// StoredBytes is the size of a version an adapter keeps itself, outside the version folder (an ExternalStore, such
+	// as an Ollama model). Such a version has no Files, so without this the entry would be recorded as 0 bytes.
+	StoredBytes int64 `json:"stored_bytes,omitempty"`
 	// Meta carries adapter-specific state from Check to the later phases (for example the Overture release and the
 	// region bbox). It must be JSON-serialisable so an interrupted job can resume.
 	Meta map[string]any `json:"meta,omitempty"`

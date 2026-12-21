@@ -97,6 +97,11 @@ func TestCheckPullVerifyRemove(t *testing.T) {
 	if v.ID != "sha256-"+qwenDigest || v.ContentHash != "sha256:"+qwenDigest || len(v.Files) != 0 {
 		t.Fatalf("%+v", v)
 	}
+	// Ollama keeps the model itself, so there are no files to add up. The version says how big it is instead, or the
+	// store entry is recorded as 0 bytes and the model counts for nothing on the Storage page.
+	if want := int64(490 + 522640096 + 1723 + 11338 + 120); v.StoredBytes != want {
+		t.Fatalf("stored bytes = %d, want %d", v.StoredBytes, want)
+	}
 	sz, err := (ManifestResolver{}).Resolve(ctx, env, req, v)
 	if err != nil || sz.DownloadBytes != 490+522640096+1723+11338+120 || len(sz.Files) != 5 || sz.Accuracy != "exact" {
 		t.Fatalf("size %+v %v", sz, err)

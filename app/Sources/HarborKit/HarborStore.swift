@@ -204,6 +204,26 @@ public final class HarborStore {
         seaworthy = overview
     }
 
+    /// Reloads the storage figures and the drives. The Storage page needs this because some of its figures, the photo
+    /// library and media folders, are counted in the background and aren't in the first answer after harbord starts;
+    /// nothing tells the app when they are ready, so it has to ask again.
+    public func refreshStorage() async {
+        if let storage = try? await APIError.unwrap(api.getStorage(), { try $0.ok.body.json }) {
+            self.storage = storage
+        }
+        if let docks = try? await APIError.unwrap(api.listDocks(), { try $0.ok.body.json.docks }) {
+            self.docks = docks
+        }
+    }
+
+    /// Reloads the storage figures every few seconds until the task is cancelled, for the Storage page while it's open.
+    public func followStorage(every interval: Duration = .seconds(8)) async {
+        while !Task.isCancelled {
+            await refreshStorage()
+            try? await Task.sleep(for: interval)
+        }
+    }
+
     private func scheduleStorageRefresh() {
         storageRefresh?.cancel()
         storageRefresh = Task { [weak self, api] in

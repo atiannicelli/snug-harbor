@@ -440,6 +440,8 @@ func (s *Service) Run(ctx context.Context) {
 			cancel()
 		}
 		s.checkBackups(ctx)
+		// Count the media folders in the background now and then, so the Storage page has the size when it asks.
+		_, _, _ = s.Holding()
 		select {
 		case <-ctx.Done():
 			return

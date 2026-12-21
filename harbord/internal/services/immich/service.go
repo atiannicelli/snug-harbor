@@ -808,5 +808,7 @@ func (s *Service) tick(ctx context.Context) {
 		s.ensureSetup(sctx)
 		cancel()
 	}
+	// Count the photo library in the background now and then, so the Storage page has the size when it asks.
+	_, _, _ = s.Holding()
 	s.checkBackups(ctx)
 }

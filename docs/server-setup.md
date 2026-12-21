@@ -184,6 +184,8 @@ size:
 
 - **Stowed items** are the tall part of the bar, split by type (maps, books, medical and so on). Their total is the
   size recorded for every item you've stowed on that drive. A type uses the colour and symbol it has in the Manifest.
+  **AI models** are one of these types: Ollama keeps the files, but Snug Harbor counts them with the drive they are
+  stowed on, which is the internal drive by default.
 - **Photos** is the Immich photo library and **Media files** is the Jellyfin folders (Movies, TV, Music and
   Audiobooks). They live in Snug Harbor's folder on the drive, but they aren't stowed items, so they're counted apart.
   They show once Snug Harbor has measured them, which it does in the background every ten minutes.
@@ -192,7 +194,12 @@ size:
 - **Free** is the empty space. When a drive is getting full, **Extra room needed while updating** (what an update needs
   while the old copy is still there) and **Kept free** (the reserve Snug Harbor leaves empty) appear in the bar too.
 
-Hover over a part of the bar or an entry in the key for a one-line description.
+Hover over a part of the bar or an entry in the key for a one-line description. The page keeps itself up to date while
+it is open, so the photo and media sizes appear a few seconds after Snug Harbor starts, once they've been measured.
+
+The list shows the drives Snug Harbor uses and the ones it could use. A drive it has never used that isn't mounted, or
+is mounted read-only, such as macOS's Recovery volume or an installer disk image, is left out. A drive Snug Harbor does
+use stays in the list when it is unplugged or read-only, since its items go with it.
 
 ## Media
 

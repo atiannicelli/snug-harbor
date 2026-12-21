@@ -108,6 +108,108 @@ type fakeDiscoverer struct{ infos []Info }
 
 func (f *fakeDiscoverer) Discover(context.Context) ([]Info, error) { return f.infos, nil }
 
+// macOS mounts the internal Recovery volume now and then (during an update, or in Disk Utility). It is an internal,
+// unadopted volume, which Snug Harbor used to remember for good and list as an offline drive.
+func TestRefreshForgetsAnInternalVolumeThatWasOnlyMountedOnce(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	db, err := store.Open(filepath.Join(dir, "r.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	data := Info{ID: "data", Name: "Macintosh HD", MountPoint: "/", Root: filepath.Join(dir, "data"), Internal: true, Filesystem: "apfs", Capacity: 1000, Free: 500, Adopted: true, Solid: true}
+	recovery := Info{ID: "recovery", Name: "Recovery", MountPoint: "/Volumes/Recovery", Root: filepath.Join(dir, "rec"), Internal: true, Filesystem: "apfs", Capacity: 1000, Free: 0, ReadOnly: true}
+	disc := &fakeDiscoverer{infos: []Info{data, recovery}}
+	m := NewManager(disc, db, nil, nil, nil, nil)
+	if err := m.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	disc.infos = []Info{data} // unmounted again
+	if err := m.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if vs := m.List(); len(vs) != 1 || vs[0].ID != "data" {
+		t.Fatalf("the unmounted Recovery volume is still listed: %+v", vs)
+	}
+	// And it isn't kept in the database to come back after a restart.
+	m2 := NewManager(disc, db, nil, nil, nil, nil)
+	if err := m2.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := m2.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if vs := m2.List(); len(vs) != 1 {
+		t.Fatalf("after a restart: %+v", vs)
+	}
+}
+
+// Only drives Snug Harbor uses, or could use, are listed.
+func TestListLeavesOutDrivesThatCantBeUsed(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	db, err := store.Open(filepath.Join(dir, "r.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	info := func(id string, adopted, readonly bool) Info {
+		return Info{ID: id, Name: id, MountPoint: "/Volumes/" + id, Root: filepath.Join(dir, id), Filesystem: "apfs", Capacity: 1000, Free: 500, Adopted: adopted, ReadOnly: readonly}
+	}
+	disc := &fakeDiscoverer{infos: []Info{
+		info("usable", false, false),   // mounted and writable: it could be adopted
+		info("adopted", true, false),   // in use
+		info("adopted-ro", true, true), // in use, but read-only: shown, with its problem
+		info("installer", false, true), // a mounted disk image: nothing to do with it
+	}}
+	m := NewManager(disc, db, nil, nil, nil, nil)
+	if err := m.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	names := func() map[string]bool {
+		out := map[string]bool{}
+		for _, v := range m.List() {
+			out[v.ID] = true
+		}
+		return out
+	}
+	got := names()
+	if !got["usable"] || !got["adopted"] || !got["adopted-ro"] || got["installer"] {
+		t.Fatalf("listed: %v", got)
+	}
+	// An adopted drive that is unplugged is still listed, since its items are offline with it.
+	disc.infos = []Info{info("usable", false, false)}
+	if err := m.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got = names()
+	if !got["adopted"] || !got["adopted-ro"] || !got["usable"] {
+		t.Fatalf("an adopted drive vanished when it went offline: %v", got)
+	}
+	// Usable is the rule itself.
+	for _, tc := range []struct {
+		d    model.Dock
+		want bool
+	}{
+		{model.Dock{State: "online"}, true},
+		{model.Dock{State: "offline"}, false},
+		{model.Dock{State: "readonly"}, false},
+		{model.Dock{State: "offline", Adopted: true}, true},
+		{model.Dock{State: "readonly", Adopted: true}, true},
+	} {
+		if Usable(tc.d) != tc.want {
+			t.Errorf("Usable(%s, adopted=%v) = %v", tc.d.State, tc.d.Adopted, !tc.want)
+		}
+	}
+}
+
 func TestRefreshDropsStaleUnadoptedDocks(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()

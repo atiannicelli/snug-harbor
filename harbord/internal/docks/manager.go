@@ -147,9 +147,11 @@ func (m *Manager) Refresh(ctx context.Context) error {
 	}
 	// Drop stale records for docks that were never adopted. A real external drive
 	// reappears when it is plugged back in; keeping phantom disks (for example the
-	// container runtime's disk images) only leaves confusing offline entries behind.
+	// container runtime's disk images, or an internal Recovery volume macOS mounted once)
+	// only leaves confusing offline entries behind. Internal disks aren't exempt: the Data
+	// volume that holds the internal dock is always mounted, so it is never stale.
 	for id, r := range m.records {
-		if _, online := m.online[id]; online || r.Adopted || r.Internal {
+		if _, online := m.online[id]; online || r.Adopted {
 			continue
 		}
 		delete(m.records, id)
@@ -298,13 +300,24 @@ func prepared(root string) bool {
 	return true
 }
 
-// List returns every known dock: online ones first, then offline ones harbord remembers.
+// Usable reports whether a dock belongs in the list of drives: one Snug Harbor uses (adopted, even while it is
+// unplugged or read-only, since its items need to be seen), or one it could adopt (mounted and writable). A drive that
+// isn't adopted and isn't mounted, or is mounted read-only (an installer disk image, a recovery volume), can't be
+// used, so it is left out.
+func Usable(d model.Dock) bool {
+	return d.Adopted || d.State == "online"
+}
+
+// List returns the docks that are usable: online ones first, then adopted ones harbord remembers that are offline.
+// See Usable.
 func (m *Manager) List() []model.Dock {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	out := make([]model.Dock, 0, len(m.records))
 	for _, r := range m.records {
-		out = append(out, m.viewLocked(r))
+		if v := m.viewLocked(r); Usable(v) {
+			out = append(out, v)
+		}
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if (out[i].State == "offline") != (out[j].State == "offline") {
