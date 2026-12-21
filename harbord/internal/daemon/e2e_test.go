@@ -288,6 +288,12 @@ func TestDevModeStowAndServeOffline(t *testing.T) {
 	if totals, _ := storage["totals"].(map[string]any); totals == nil || totals["stores_used_bytes"] != entryBytes {
 		t.Fatalf("storage totals disagree with the dock: %v", storage["totals"])
 	}
+	// Nothing in this run is a photo library or a media folder, so every dock lists an empty set of holdings.
+	for _, dk := range storage["docks"].([]any) {
+		if h, ok := dk.(map[string]any)["holdings"].([]any); !ok || len(h) != 0 {
+			t.Fatalf("a dock's holdings = %v, want an empty list", dk.(map[string]any)["holdings"])
+		}
+	}
 
 	// Stowed: from here on the origin must not hear from the daemon again.
 	o.reset()

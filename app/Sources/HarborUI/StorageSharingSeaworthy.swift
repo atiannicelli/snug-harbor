@@ -46,16 +46,16 @@ struct DockCard: View {
                 }
                 let bar = StorageBar(
                     capacity: dock.capacityBytes, free: dock.freeBytes, storesUsed: dock.storesUsedBytes,
-                    reserve: dock.reserveBytes, peak: usage?.peakBytes, fit: usage?.fit)
-                SegmentBar(segments: bar.segments.map(barSegment), total: dock.capacityBytes, height: 16)
+                    reserve: dock.reserveBytes, peak: usage?.peakBytes, fit: usage?.fit,
+                    categories: usage?.byCategory ?? [], holdings: usage?.holdings ?? [])
+                // The stowed items are the tall part, split by type; photos, media and the rest are the thin parts.
+                SegmentBar(segments: bar.segments.map(barSegment), total: dock.capacityBytes, height: 8, tallHeight: 26)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(bar.summary)
-                // The key: exactly the parts drawn above, in the same colours.
+                // The key: exactly the parts drawn above, with the same names and colours, and how big each one is.
                 FlowRow(spacing: 14) {
-                    ForEach(bar.legend) { part in
-                        LegendItem(label: "\(part.kind.label) · \(Format.bytes(part.bytes))", color: barColor(part.kind),
-                                   striped: barStriped(part.kind))
-                            .help(part.kind.explanation)
+                    ForEach(bar.legend) { segment in
+                        StorageKeyItem(part: segment.part, bytes: segment.bytes)
                     }
                 }
                 HStack(spacing: 24) {
@@ -65,19 +65,6 @@ struct DockCard: View {
                     if let usage {
                         Figure(title: "Most space needed", value: Format.bytes(usage.peakBytes), detail: "at the busiest point of an update")
                         Figure(title: "Spare after that", value: Format.signedBytes(usage.headroomBytes), emphasis: usage.headroomBytes < 0 ? .red : nil)
-                    }
-                }
-                // Not a key for the bar: what the stowed items are, by kind.
-                if let usage, !usage.byCategory.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("What's stowed").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        FlowRow(spacing: 14) {
-                            ForEach(usage.byCategory.sorted { $0.bytes > $1.bytes }.prefix(6)) { category in
-                                Label("\(Format.category(category.category)) · \(Format.bytes(category.bytes))",
-                                      systemImage: Format.categorySymbol(category.category))
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
                     }
                 }
                 if !dock.issues.isEmpty {
@@ -101,7 +88,9 @@ struct DockCard: View {
     }
 
     private func barSegment(_ part: StorageBar.Segment) -> SegmentBar.Segment {
-        .init(label: part.kind.label, bytes: part.bytes, color: barColor(part.kind), striped: barStriped(part.kind))
+        .init(
+            label: part.part.label, bytes: part.bytes, color: barColor(part.part), striped: barStriped(part.part),
+            isTall: part.isTall)
     }
 
     private func issueText(_ issue: Schemas.Dock.IssuesPayloadPayload) -> String {

@@ -69,24 +69,45 @@ func (s *Service) mediaUsage(media string) (bytes int64, files int, ok bool) {
 	return bytes, files, ok
 }
 
+// countUsage totals the files in the library folders (Movies, TV, Music, Audiobooks), not the whole Media folder:
+// Immich keeps its photo library in Media/Photos, and that is the photos' size, not media's.
 func (s *Service) countUsage(media string) {
 	var total int64
 	n := 0
-	_ = filepath.WalkDir(media, func(_ string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		if d.Type().IsRegular() {
-			if info, err := d.Info(); err == nil {
-				total += info.Size()
-				n++
+	for _, l := range libraries {
+		_ = filepath.WalkDir(filepath.Join(media, l.Folder), func(_ string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return nil
 			}
-		}
-		return nil
-	})
+			if d.Type().IsRegular() {
+				if info, err := d.Info(); err == nil {
+					total += info.Size()
+					n++
+				}
+			}
+			return nil
+		})
+	}
 	s.mu.Lock()
 	s.usage = usageCache{at: s.now(), dir: media, bytes: total, files: n}
 	s.mu.Unlock()
+}
+
+// Holding is the size of the media folders and the dock they are on, for the Storage page. ok is false while Jellyfin
+// isn't stowed or the first count hasn't finished.
+func (s *Service) Holding() (dockID string, bytes int64, ok bool) {
+	s.mu.Lock()
+	srv := s.server
+	s.mu.Unlock()
+	if srv == nil {
+		return "", 0, false
+	}
+	media, found := s.MediaDir()
+	if !found {
+		return "", 0, false
+	}
+	bytes, _, ok = s.mediaUsage(media)
+	return srv.dockID, bytes, ok
 }
 
 // Status is the media server as the Media page shows it (admin GET /media).

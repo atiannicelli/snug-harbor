@@ -308,6 +308,19 @@ type CategoryBytes struct {
 	Count    int    `json:"count"`
 }
 
+// Kinds of DockHolding.
+const (
+	HoldingPhotos = "photos"
+	HoldingMedia  = "media"
+)
+
+// DockHolding is something Snug Harbor keeps on a dock that isn't a store entry: the Immich photo library or the
+// Jellyfin media folders. The Storage page shows it apart from the stowed items, which are only the store entries.
+type DockHolding struct {
+	Kind  string `json:"kind"`
+	Bytes int64  `json:"bytes"`
+}
+
 type PeakFrom struct {
 	ChangeID string `json:"change_id,omitempty"`
 	StoreID  string `json:"store_id,omitempty"`

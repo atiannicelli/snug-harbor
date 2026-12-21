@@ -177,6 +177,23 @@ Stealth mode can stay on. Snug Harbor only answers HTTP on its gateway port.
 - **Unplugging a drive** takes its items offline. Nothing is deleted, and they come back when the drive does. Eject
   drives from Snug Harbor's Storage view first so no resupply is writing to them.
 
+### Reading the Storage page
+
+Each drive has one bar for its whole capacity, with a key under it that names every part, in the same colours, with its
+size:
+
+- **Stowed items** are the tall part of the bar, split by type (maps, books, medical and so on). Their total is the
+  size recorded for every item you've stowed on that drive. A type uses the colour and symbol it has in the Manifest.
+- **Photos** is the Immich photo library and **Media files** is the Jellyfin folders (Movies, TV, Music and
+  Audiobooks). They live in Snug Harbor's folder on the drive, but they aren't stowed items, so they're counted apart.
+  They show once Snug Harbor has measured them, which it does in the background every ten minutes.
+- **Everything else on this drive** is what's left: your own files, macOS, caches and the filesystem's own bookkeeping.
+  A drive that holds only Snug Harbor still shows a few gigabytes here.
+- **Free** is the empty space. When a drive is getting full, **Extra room needed while updating** (what an update needs
+  while the old copy is still there) and **Kept free** (the reserve Snug Harbor leaves empty) appear in the bar too.
+
+Hover over a part of the bar or an entry in the key for a one-line description.
+
 ## Media
 
 Snug Harbor runs [Jellyfin](https://jellyfin.org) for the household's films, TV, music and audiobooks. Add it on the **Media** page. Snug Harbor installs it, sets it up and keeps it updated; you add the files.

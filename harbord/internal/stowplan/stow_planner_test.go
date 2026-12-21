@@ -665,6 +665,35 @@ func TestRecheck(t *testing.T) {
 	}
 }
 
+func TestStorageOverviewListsWhatElseIsOnTheDock(t *testing.T) {
+	h := newHarness(t, vol("v1", "HarborA", 1000*GB, 800*GB), vol("v2", "HarborB", 500*GB, 400*GB))
+	h.stores("wiki", "nopic", "v1", 40*GB, nil)
+	h.p.cfg.Holdings = func(dockID string) []model.DockHolding {
+		if dockID == "v1" {
+			return []model.DockHolding{{Kind: model.HoldingMedia, Bytes: 239 * GB}, {Kind: model.HoldingPhotos, Bytes: 30 * GB}}
+		}
+		return nil
+	}
+	s, err := h.p.Storage(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := apitest.Admin(t).ValidateValue("StorageOverview", s); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Docks[0].Holdings; len(got) != 2 || got[0] != (model.DockHolding{Kind: "media", Bytes: 239 * GB}) || got[1].Kind != "photos" {
+		t.Errorf("v1 holdings = %+v", got)
+	}
+	// A dock with none lists an empty array, not null, so clients needn't tell them apart.
+	if s.Docks[1].Holdings == nil || len(s.Docks[1].Holdings) != 0 {
+		t.Errorf("v2 holdings = %#v, want an empty list", s.Docks[1].Holdings)
+	}
+	// They are not store entries, so the stowed figure doesn't change.
+	if s.Docks[0].StoresUsedBytes != 40*GB {
+		t.Errorf("stowed = %d, want %d", s.Docks[0].StoresUsedBytes, 40*GB)
+	}
+}
+
 func TestStorageOverviewAndTrend(t *testing.T) {
 	h := newHarness(t, vol("v1", "HarborA", 1000*GB, 800*GB), vol("v2", "HarborB", 500*GB, 400*GB))
 	h.stores("wiki", "nopic", "v1", 40*GB, nil)

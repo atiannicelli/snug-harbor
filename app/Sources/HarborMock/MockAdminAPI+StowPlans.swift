@@ -222,6 +222,14 @@ extension MockAdminAPI {
         let stowPlan = stowPlanner.stowPlan(id: "pln_current", changes: [], loadoutId: nil, createdAt: Date(), now: Date())
         let usage: [Schemas.DockUsage] = state.docks.filter(\.adopted).compactMap { dock in
             let planned = stowPlan.docks.first { $0.dockId == dock.id }
+            // Like harbord, list the photo library and media folders on the drive that holds them.
+            var holdings: [Schemas.DockHolding] = []
+            if let entry = photosEntry, entry.dockId == dock.id {
+                holdings.append(.init(kind: .photos, bytes: Self.mockPhotosBytes))
+            }
+            if let entry = mediaEntry, entry.dockId == dock.id {
+                holdings.append(.init(kind: .media, bytes: Self.mockMediaBytes))
+            }
             return Schemas.DockUsage(
                 dockId: dock.id, name: dock.name,
                 state: Schemas.DockUsage.StatePayload(rawValue: dock.state.rawValue) ?? .online,
@@ -229,7 +237,7 @@ extension MockAdminAPI {
                 storesUsedBytes: dock.storesUsedBytes, reserveBytes: dock.reserveBytes,
                 peakBytes: planned?.peakBytes ?? dock.storesUsedBytes,
                 headroomBytes: planned?.headroomBytes ?? (dock.freeBytes - dock.reserveBytes),
-                fit: planned?.fit ?? .green, byCategory: planned?.byCategory ?? [])
+                fit: planned?.fit ?? .green, byCategory: planned?.byCategory ?? [], holdings: holdings)
         }
         return .ok(.init(body: .json(.init(
             docks: usage,
