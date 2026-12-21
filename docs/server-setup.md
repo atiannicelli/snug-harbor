@@ -182,12 +182,14 @@ Stealth mode can stay on. Snug Harbor only answers HTTP on its gateway port.
 Each drive has one bar for its whole capacity, with a key under it that names every part, in the same colours, with its
 size:
 
-- **Stowed items** are the tall part of the bar, split by type (maps, books, medical and so on). Their total is the
-  size recorded for every item you've stowed on that drive. A type uses the colour and symbol it has in the Manifest.
+- **Snug Harbor's own data is the tall part of the bar**: the stowed items, the photos and the media files, side by
+  side. **Stowed items** are split by type (maps, books, medical and so on). Their total is the size recorded for every
+  item you've stowed on that drive. A type uses the colour and symbol it has in the Manifest.
   **AI models** are one of these types: Ollama keeps the files, but Snug Harbor counts them with the drive they are
   stowed on, which is the internal drive by default.
 - **Photos** is the Immich photo library and **Media files** is the Jellyfin folders (Movies, TV, Music and
-  Audiobooks). They live in Snug Harbor's folder on the drive, but they aren't stowed items, so they're counted apart.
+  Audiobooks). They live in Snug Harbor's folder on the drive and are drawn with the stowed items, but they aren't
+  stowed items themselves, so they're counted apart.
   They show once Snug Harbor has measured them, which it does in the background every ten minutes.
 - **Everything else on this drive** is what's left: your own files, macOS, caches and the filesystem's own bookkeeping.
   A drive that holds only Snug Harbor still shows a few gigabytes here.

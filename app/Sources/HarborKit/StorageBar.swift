@@ -3,9 +3,10 @@ import HarborAPI
 
 /// What the Storage page's bar for one drive shows, and the key that names each part of it.
 ///
-/// The bar is the drive's whole capacity, left to right: what isn't Snug Harbor's, the photo library and the media
-/// folders, the stowed items, and then the free space. The stowed items are drawn taller, and split by type, so the bar
-/// shows what they are made of and not only how big they are. Two further parts of the free space only appear when they
+/// The bar is the drive's whole capacity, left to right: what isn't Snug Harbor's, then Snug Harbor's own data (the photo
+/// library, the media folders and the stowed items), and then the free space. Snug Harbor's data is drawn taller, as one
+/// block, and the stowed items in it are split by type, so the bar shows what it is made of and not only how big it is.
+/// Two further parts of the free space only appear when they
 /// matter: the extra room an update needs while the old copy is still there, and the reserve Snug Harbor keeps empty.
 /// They matter when the drive is tight, so that's when the bar shows them. Everything drawn has an entry in `legend`,
 /// with the same name and symbol, so the page never shows an unexplained colour.
@@ -66,13 +67,18 @@ public struct StorageBar: Equatable, Sendable {
             }
         }
 
-        /// Whether the part is one of the stowed items, which the bar draws taller than the rest.
+        /// Whether the part is one of the stowed items.
         public var isStowed: Bool {
             switch self {
             case .stowed, .stowedUnsorted: true
             default: false
             }
         }
+
+        /// Whether the part is Snug Harbor's own data: the stowed items, the photo library and the media folders. The
+        /// bar draws these taller than the rest, as one block. The photos and media aren't stowed items, but they are
+        /// what Snug Harbor keeps on the drive, so they belong with them and not with "everything else".
+        public var isSnugHarborData: Bool { isStowed || self == .photos || self == .media }
     }
 
     public struct Segment: Equatable, Identifiable, Sendable {
@@ -80,7 +86,7 @@ public struct StorageBar: Equatable, Sendable {
         public var bytes: Int64
         public var id: Part { part }
         /// Drawn taller than the rest of the bar.
-        public var isTall: Bool { part.isStowed }
+        public var isTall: Bool { part.isSnugHarborData }
     }
 
     /// The parts of the bar from left to right. Parts with no bytes are left out.

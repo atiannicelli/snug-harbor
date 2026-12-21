@@ -55,15 +55,37 @@ import Testing
         #expect(bytes(bar, .stowedUnsorted) == 100)
     }
 
-    @Test func onlyTheStowedPartsAreTall() {
+    @Test func everythingSnugHarborKeepsIsTallAndTheRestIsNot() {
         let bar = StorageBar(
-            capacity: 1000, free: 300, storesUsed: 400, reserve: 100, peak: nil, fit: .green,
-            categories: [category(.maps, 400)], holdings: [holding(.media, 100)])
+            capacity: 1000, free: 300, storesUsed: 300, reserve: 100, peak: nil, fit: .green,
+            categories: [category(.maps, 300)], holdings: [holding(.media, 100), holding(.photos, 50)])
+        #expect(parts(bar) == [.other, .photos, .media, .stowed(.maps), .free])
         for segment in bar.segments {
-            #expect(segment.isTall == segment.part.isStowed)
+            let ours = segment.part == .photos || segment.part == .media || segment.part.isStowed
+            #expect(segment.isTall == ours, "\(segment.part)")
         }
-        #expect(bar.segments.contains { $0.isTall })
-        #expect(bar.segments.contains { !$0.isTall })
+        #expect(!bar.segments.first { $0.part == .other }!.isTall)
+        #expect(!bar.segments.first { $0.part == .free }!.isTall)
+    }
+
+    @Test func photosMediaAndTheStowedItemsFormOneUnbrokenBlock() {
+        // The bar draws neighbouring tall parts as one block, so the tall parts must sit side by side.
+        let bar = StorageBar(
+            capacity: 1000, free: 200, storesUsed: 300, reserve: 100, peak: 450, fit: .amber,
+            categories: [category(.maps, 200), category(.books, 100)], holdings: [holding(.media, 150), holding(.photos, 50)])
+        let tall = bar.segments.map(\.isTall)
+        let first = tall.firstIndex(of: true)!
+        let last = tall.lastIndex(of: true)!
+        #expect(tall[first...last].allSatisfy { $0 }, "a thin part is in the middle of the tall block: \(parts(bar))")
+    }
+
+    @Test func theTallPartsAreSnugHarborsDataAndNothingElse() {
+        for part in [Part.photos, .media, .stowedUnsorted, .stowed(.maps), .stowed(.ai)] {
+            #expect(part.isSnugHarborData, "\(part)")
+        }
+        for part in [Part.other, .extra, .free, .reserve] {
+            #expect(!part.isSnugHarborData, "\(part)")
+        }
     }
 
     // MARK: Photos and media
