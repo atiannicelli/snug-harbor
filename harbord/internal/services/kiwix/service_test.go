@@ -83,11 +83,15 @@ func (f *fakeKiwix) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
+		total := "3"
+		if strings.Contains(r.URL.Query().Get("pattern"), "everything") {
+			total = "3,000" // kiwix-serve groups the digits of a count of a thousand or more
+		}
 		fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Search: %[1]s</title>
-    <opensearch:totalResults>3</opensearch:totalResults>
+    <opensearch:totalResults>%[4]s</opensearch:totalResults>
     <opensearch:startIndex>%[2]s</opensearch:startIndex>
     <item>
       <title>Water purification</title>
@@ -104,7 +108,7 @@ func (f *fakeKiwix) ServeHTTP(w http.ResponseWriter, r *http.Request) {
       <wordCount>12</wordCount>
     </item>
   </channel>
-</rss>`, xmlEscape(r.URL.Query().Get("pattern")), r.URL.Query().Get("start"), names[0])
+</rss>`, xmlEscape(r.URL.Query().Get("pattern")), r.URL.Query().Get("start"), names[0], total)
 	case p == "/library/suggest":
 		name := r.URL.Query().Get("content")
 		if !f.books[name] {
@@ -433,6 +437,25 @@ func setupSearch(t *testing.T) *harness {
 	}
 	waitState(t, h.svc.Process(), supervisor.Running)
 	return h
+}
+
+// kiwix-serve writes a count of a thousand or more with a separator ("3,000"). A broad search used to fail on it with
+// "unreadable search result", so Ask found nothing for a common word.
+func TestSearchWithAThousandOrMoreMatches(t *testing.T) {
+	h := setupSearch(t)
+	var res SearchResults
+	h.check(h.get("/api/v1/library/search?q=everything&limit=2&lang=en"), 200, &res)
+	if res.Total != 3000 || len(res.Results) != 2 || res.NextOffset == nil {
+		t.Fatalf("res = %+v", res)
+	}
+}
+
+func TestParseCount(t *testing.T) {
+	for in, want := range map[string]int{"3": 3, "3,000": 3000, "1,234,567": 1234567, "1 234": 1234, "1.234": 1234, "": 0, "many": 0, "12x": 0} {
+		if got := parseCount(in); got != want {
+			t.Errorf("parseCount(%q) = %d, want %d", in, got, want)
+		}
+	}
 }
 
 func TestSearch(t *testing.T) {
