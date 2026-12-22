@@ -16,14 +16,56 @@ permissions:
 
 concurrency:
   group: portal-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
     working-directory: portal
 
 jobs:
+  # Path-gate the heavy jobs below on pull requests: a job skipped by `if:`
+  # still reports its required check as passing (as Ad-hoc DMG already does),
+  # while a path-filtered workflow trigger would never report it at all.
+  # Non-PR events always run everything. If the diff can't be computed,
+  # fail open and run.
+  changes:
+    name: portal relevant paths changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Same paths as the push trigger above.
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! files=$(git -C "$GITHUB_WORKSPACE" diff --name-only "$BASE_SHA"...HEAD); then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$files"
+          relevant=false
+          while IFS= read -r f; do
+            case "$f" in
+              portal/*|api/*|catalog/*|THIRD_PARTY_NOTICES.txt|.github/workflows/portal.yml) relevant=true ;;
+            esac
+          done <<EOF
+          $files
+          EOF
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+
   portal:
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

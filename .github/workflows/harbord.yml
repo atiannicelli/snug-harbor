@@ -11,13 +11,68 @@ on:
       - "packaging/scripts/catalog-pubkey.sh"
       - ".github/workflows/harbord.yml"
   pull_request:
+  # Nightly slow tests (below); manual dispatch runs them too.
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: harbord-${{ github.ref }}
+  # Superseded PR runs shouldn't keep competing for macOS runners; never
+  # cancel main or scheduled runs.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Path-gate the heavy jobs below on pull requests: a job skipped by `if:`
+  # still reports its required check as passing (as Ad-hoc DMG already does),
+  # while a path-filtered workflow trigger would never report it at all.
+  # Non-PR events always run everything. If the diff can't be computed,
+  # fail open and run.
+  changes:
+    name: harbord relevant paths changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Push-trigger paths above, plus the root Makefile (builds harbord).
+          # portal/** is excluded: Go tests use the committed embed placeholder,
+          # not a portal build.
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! files=$(git -C "$GITHUB_WORKSPACE" diff --name-only "$BASE_SHA"...HEAD); then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$files"
+          relevant=false
+          while IFS= read -r f; do
+            case "$f" in
+              harbord/*|api/*|catalog/*|packaging/scripts/build-catalog.sh|packaging/scripts/catalog-pubkey.sh|Makefile|.github/workflows/harbord.yml) relevant=true ;;
+            esac
+          done <<EOF
+          $files
+          EOF
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: changes
+    if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || needs.changes.outputs.relevant == 'true')
     runs-on: macos-15
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: harbord
@@ -45,7 +100,7 @@ jobs:
         run: go vet ./...
 
       - name: go test
-        run: go test -race -count=1 ./...
+        run: go test -race -count=1 -timeout 3m ./...
 
       - name: Build
         run: make build
@@ -53,7 +108,10 @@ jobs:
   # release.yml and regions.yml build harbord on Linux to sign the catalog and build regions.json.
   linux:
     name: Linux catalog build
+    needs: changes
+    if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || needs.changes.outputs.relevant == 'true')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       CGO_ENABLED: "1"
       GOFLAGS: -tags=sqlite_fts5
@@ -75,7 +133,7 @@ jobs:
 
       - name: go test (catalog and regions)
         working-directory: harbord
-        run: go test -count=1 ./internal/manifest/... ./internal/regions/...
+        run: go test -count=1 -timeout 3m ./internal/manifest/... ./internal/regions/...
 
       - name: Build, sign and verify the catalog with a throwaway key
         env:
@@ -84,3 +142,27 @@ jobs:
         run: |
           (cd harbord && go run ./cmd/harbord catalog keygen --out "$RUNNER_TEMP/throwaway" >/dev/null)
           CATALOG_KEY_FILE="$RUNNER_TEMP/throwaway.key" packaging/scripts/build-catalog.sh "$RUNNER_TEMP/catalog"
+
+  # Tests gated behind HARBOR_SLOW_TESTS=1 (SLH-DSA keygen is deliberately
+  # expensive, ~43s under -race). Nightly + manual dispatch, on Ubuntu so it
+  # never queues for a macOS runner. Not a required check.
+  slow:
+    name: Slow tests (nightly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CGO_ENABLED: "1"
+      GOFLAGS: -tags=sqlite_fts5
+      HARBOR_SLOW_TESTS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: harbord/go.mod
+          cache-dependency-path: harbord/go.sum
+      - name: go test (slow)
+        working-directory: harbord
+        run: go test -count=1 -timeout 10m -run 'TestCatalogKeygenSLHDSA' ./cmd/harbord/
