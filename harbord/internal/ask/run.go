@@ -435,15 +435,41 @@ func (s *Service) finalize(r *run, err error) {
 	s.mu.Unlock()
 }
 
+// failedLookup reports whether a message made a tool call that failed and none that worked.
+func failedLookup(m storedMessage) bool {
+	failed, worked := false, false
+	for _, c := range m.ToolCalls {
+		switch c.State {
+		case "error":
+			failed = true
+		case "ok":
+			worked = true
+		}
+	}
+	return failed && !worked
+}
+
 var reCiteMarks = regexp.MustCompile(`\s?\[\d{1,3}\]`)
 
 // history returns the earlier turns of the conversation that fit in about budget characters.
 func history(prior []storedMessage, budget int) []ollamaapi.Message {
+	// An answer that followed a failed lookup, with no lookup that worked, says nothing about what the library
+	// holds, but the model takes it as fact: asked the same thing again, it repeats "nothing found" and doesn't
+	// search. Leave such an answer out, and the question it answered.
+	skip := map[int]bool{}
+	for i, m := range prior {
+		if m.Role == "assistant" && failedLookup(m) {
+			skip[i] = true
+			if i > 0 && prior[i-1].Role == "user" {
+				skip[i-1] = true
+			}
+		}
+	}
 	var out []ollamaapi.Message
 	used := 0
 	for i := len(prior) - 1; i >= 0 && len(out) < historyMsgs; i-- {
 		m := prior[i]
-		if m.State != StateComplete && m.State != StateStopped {
+		if skip[i] || (m.State != StateComplete && m.State != StateStopped) {
 			continue
 		}
 		text := m.Content
@@ -643,6 +669,11 @@ func (s *Service) orchestrate(r *run) error {
 			r.toolCall(tc)
 			t0 := time.Now()
 			res, err := s.runTool(ctx, r.sessionID, name, args, maxChars)
+			if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+				// The tool's own time limit ran out, not the answer's: the library may only have been busy, so
+				// try once more before reporting a failure.
+				res, err = s.runTool(ctx, r.sessionID, name, args, maxChars)
+			}
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
@@ -651,7 +682,9 @@ func (s *Service) orchestrate(r *run) error {
 			if err != nil {
 				msg := err.Error()
 				tc.State, tc.Error = "error", &msg
-				text = "Error: " + msg
+				text = fmt.Sprintf("Error: %s failed: %s. This is a failure, not an empty result, so it doesn't mean the "+
+					"library has nothing on the topic. If your arguments were wrong, fix them and call it again. Otherwise "+
+					"tell the user the lookup failed and offer to try again. Don't say that nothing was found.", name, msg)
 				r.toolResult(tc, nil)
 			} else {
 				tc.State = "ok"

@@ -272,6 +272,8 @@ type fakeLibrary struct {
 	hits      []LibraryHit
 	articles  map[string]Article
 	queries   []string
+	// failures is how many of the next searches time out.
+	failures int
 }
 
 func (l *fakeLibrary) Available(context.Context) bool {
@@ -284,6 +286,10 @@ func (l *fakeLibrary) Search(_ context.Context, q, _ string, limit int) ([]Libra
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.queries = append(l.queries, q)
+	if l.failures > 0 {
+		l.failures--
+		return nil, context.DeadlineExceeded
+	}
 	return l.hits[:min(limit, len(l.hits))], nil
 }
 
@@ -1685,4 +1691,129 @@ func hasToolResult(req ollamaapi.ChatRequest) bool {
 		}
 	}
 	return false
+}
+
+// searchOnce makes the fake model call search_library on its first round and answer on its second.
+func (f *fixture) searchOnceThen(answer string) {
+	f.ol.set(func(o *fakeOllama) {
+		o.onChat = func(req ollamaapi.ChatRequest) reply {
+			if len(req.Tools) > 0 && !hasToolResult(req) {
+				return reply{calls: []ollamaapi.ToolCall{call(ToolSearchLibrary, map[string]any{"query": "knots"})}}
+			}
+			return reply{content: []string{answer}}
+		}
+	})
+}
+
+func (f *fixture) setLibraryFailures(n int) {
+	f.lib.mu.Lock()
+	f.lib.failures = n
+	f.lib.mu.Unlock()
+}
+
+func (f *fixture) librarySearches() int {
+	f.lib.mu.Lock()
+	defer f.lib.mu.Unlock()
+	return len(f.lib.queries)
+}
+
+// A search that runs out of time is tried once more, because the library may only have been busy.
+func TestTimedOutLookupIsRetriedOnce(t *testing.T) {
+	f := newFixture(t, nil)
+	sid := f.newSession(t, "client-a")
+	f.searchOnceThen("Found it [1].")
+	f.setLibraryFailures(1)
+
+	_, evs := f.ask(t, sid, "client-a", `{"content":"Any articles on knots?"}`)
+	msg := doneMessage(t, evs[len(evs)-1])
+	if len(msg.ToolCalls) != 1 || msg.ToolCalls[0].State != "ok" || len(msg.Citations) != 1 {
+		t.Errorf("the retry should have worked: %+v", msg.ToolCalls)
+	}
+	if n := f.librarySearches(); n != 2 {
+		t.Errorf("%d searches, want 2 (one timeout, one retry)", n)
+	}
+}
+
+// When the retry fails too, the model is told it was a failure and not an empty result.
+func TestFailedLookupIsNotReportedAsNothingFound(t *testing.T) {
+	f := newFixture(t, nil)
+	sid := f.newSession(t, "client-a")
+	f.searchOnceThen("The lookup failed.")
+	f.setLibraryFailures(2)
+
+	_, evs := f.ask(t, sid, "client-a", `{"content":"Any articles on knots?"}`)
+	msg := doneMessage(t, evs[len(evs)-1])
+	if len(msg.ToolCalls) != 1 || msg.ToolCalls[0].State != "error" {
+		t.Fatalf("tool call: %+v", msg.ToolCalls)
+	}
+	if n := f.librarySearches(); n != 2 {
+		t.Errorf("%d searches, want 2: one retry and no more", n)
+	}
+	reqs := f.ol.requests()
+	last := reqs[len(reqs)-1].Messages
+	tool := last[len(last)-1]
+	if tool.Role != "tool" || !strings.Contains(tool.Content, "a failure, not an empty result") ||
+		!strings.Contains(tool.Content, "Don't say that nothing was found") {
+		t.Errorf("what the model was told: %+v", tool)
+	}
+}
+
+// An answer that followed a failed lookup must not be replayed: the model would take "nothing found" as fact and
+// never search again.
+func TestFailedLookupIsLeftOutOfHistory(t *testing.T) {
+	f := newFixture(t, nil)
+	sid := f.newSession(t, "client-a")
+	f.searchOnceThen("No guides found.")
+	f.setLibraryFailures(2)
+	f.ask(t, sid, "client-a", `{"content":"Any articles on knots?"}`)
+	before := len(f.ol.requests())
+
+	// The library works now. Ask the same thing again.
+	f.setLibraryFailures(0)
+	f.ask(t, sid, "client-a", `{"content":"Any articles on knots?"}`)
+
+	sent := f.ol.requests()[before:]
+	if len(sent) == 0 {
+		t.Fatal("no requests for the second question")
+	}
+	for _, r := range sent {
+		if len(r.Messages) < 2 {
+			t.Fatalf("request without a question: %+v", r.Messages)
+		}
+		for _, m := range r.Messages[1:] {
+			if m.Role == "assistant" && strings.Contains(m.Content, "No guides found") {
+				t.Errorf("the failed answer was replayed to the model: %+v", m)
+			}
+		}
+		// Only the new question: the failed exchange is gone, question and all.
+		users := 0
+		for _, m := range r.Messages {
+			if m.Role == "user" {
+				users++
+			}
+		}
+		if users != 1 {
+			t.Errorf("%d user messages sent, want only the new question", users)
+		}
+	}
+	msgs := f.session(t, sid, "client-a").Messages
+	if got := msgs[len(msgs)-1]; len(got.Citations) != 1 || got.ToolCalls[0].State != "ok" {
+		t.Errorf("the second ask should have searched and found it: %+v", got)
+	}
+}
+
+// An answer that followed a failed lookup but then recovered stays in the history.
+func TestRecoveredLookupStaysInHistory(t *testing.T) {
+	prior := []storedMessage{
+		{Message: Message{Role: "user", Content: "Q1", State: StateComplete}},
+		{Message: Message{Role: "assistant", Content: "Real answer.", State: StateComplete,
+			ToolCalls: []ToolCall{{State: "error"}, {State: "ok"}}}},
+		{Message: Message{Role: "user", Content: "Q2", State: StateComplete}},
+		{Message: Message{Role: "assistant", Content: "Nothing found.", State: StateComplete,
+			ToolCalls: []ToolCall{{State: "error"}}}},
+	}
+	got := history(prior, 10000)
+	if len(got) != 2 || got[0].Content != "Q1" || got[1].Content != "Real answer." {
+		t.Errorf("history: %+v", got)
+	}
 }
