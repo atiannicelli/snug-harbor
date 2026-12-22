@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"golang.org/x/net/html"
 	"golang.org/x/sync/errgroup"
@@ -86,6 +87,9 @@ type Hit struct {
 	Snippet     string  `json:"snippet"`
 	SnippetHTML *string `json:"snippet_html,omitempty"`
 	WordCount   *int    `json:"word_count,omitempty"`
+	// Match is "title" for a title/metadata match in a book without a full-text index. It is empty for a
+	// full-text hit, so clients can label title matches honestly instead of implying the contents were searched.
+	Match string `json:"match,omitempty"`
 }
 
 // SuggestQuery asks for title suggestions. Limit defaults to 10.
@@ -434,7 +438,7 @@ func (s *Service) Search(ctx context.Context, q SearchQuery) (*SearchResults, er
 	}
 	others := map[string]bool{}
 	for _, v := range vs {
-		if v.b.info.FullText && primaryLang(v.lang) != primaryLang(res.Lang) {
+		if primaryLang(v.lang) != primaryLang(res.Lang) {
 			others[v.lang] = true
 		}
 	}
@@ -443,7 +447,23 @@ func (s *Service) Search(ctx context.Context, q SearchQuery) (*SearchResults, er
 	}
 	slices.Sort(res.OtherLanguages)
 
-	vals := url.Values{"pattern": {q.Q}, "format": {"xml"}, "start": {strconv.Itoa(q.Offset)}, "pageLength": {strconv.Itoa(q.Limit)}}
+	// Books without a full-text index can't be searched by kiwix-serve, so they used to be invisible here even
+	// when their title is exactly what was asked for (a knots guide for "how to tie knots"). On the first page,
+	// reserve a few slots after the full-text hits for title/metadata matches in those books, labelled as such.
+	var titleHits []Hit
+	if q.Offset == 0 {
+		titleHits = s.titleMatches(ctx, targets, vs, q.Q)
+	}
+	hasFT := slices.ContainsFunc(targets, func(t view) bool { return t.b.info.FullText })
+	reserve := 0
+	if len(titleHits) > 0 {
+		reserve = min(len(titleHits), maxTitleHits, q.Limit)
+		if hasFT && reserve == q.Limit {
+			reserve = q.Limit - 1 // full-text hits keep at least one slot; they rank first
+		}
+	}
+	ftLimit := q.Limit - reserve
+	vals := url.Values{"pattern": {q.Q}, "format": {"xml"}, "start": {strconv.Itoa(q.Offset)}, "pageLength": {strconv.Itoa(max(ftLimit, 1))}}
 	for _, t := range targets {
 		if t.b.info.FullText {
 			vals.Add("books.name", t.b.id)
@@ -451,6 +471,8 @@ func (s *Service) Search(ctx context.Context, q SearchQuery) (*SearchResults, er
 		}
 	}
 	if len(res.Books) == 0 {
+		res.Results = append(res.Results, titleHits[:min(reserve, len(titleHits))]...)
+		res.Total = len(res.Results)
 		return res, nil
 	}
 	feed, err := s.searchFeed(ctx, vals)
@@ -486,7 +508,176 @@ func (s *Service) Search(ctx context.Context, q SearchQuery) (*SearchResults, er
 	if next := q.Offset + len(feed.Channel.Items); len(feed.Channel.Items) > 0 && next < res.Total && next <= 10000 {
 		res.NextOffset = &next
 	}
+	// Title matches rank below every full-text hit on this page and are never repeated on later pages
+	// (q.Offset > 0 computes none), so pagination above stays in full-text offsets.
+	seen := map[string]bool{}
+	for _, h := range res.Results {
+		seen[h.URL] = true
+	}
+	added := 0
+	for _, h := range titleHits {
+		if added >= reserve || seen[h.URL] {
+			continue
+		}
+		seen[h.URL] = true
+		res.Results = append(res.Results, h)
+		added++
+	}
+	res.Total += added
 	return res, nil
+}
+
+// maxTitleHits bounds how many title/metadata matches Search merges after the full-text hits on the first page.
+const maxTitleHits = 3
+
+var searchStopwords = map[string]bool{
+	"a": true, "an": true, "the": true, "how": true, "to": true, "of": true, "in": true, "on": true,
+	"for": true, "and": true, "or": true, "what": true, "is": true, "are": true, "do": true, "does": true,
+	"can": true, "i": true, "me": true, "my": true, "with": true, "from": true,
+}
+
+// searchTokens splits text into lowercase words, dropping stopwords.
+func searchTokens(s string) []string {
+	var out []string
+	for _, w := range strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}) {
+		if !searchStopwords[w] {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// tokenMatch reports whether two words match, allowing a shared prefix so "knot" finds "knots" and
+// "mountaineer" finds "mountaineering" without a stemmer.
+func tokenMatch(a, b string) bool {
+	if a == b {
+		return true
+	}
+	short, long := a, b
+	if len(short) > len(long) {
+		short, long = long, short
+	}
+	return len(short) >= 4 && len(long)-len(short) <= 4 && strings.HasPrefix(long, short)
+}
+
+type titleCandidate struct {
+	v     view
+	title string
+	score int
+	term  string // the best-matching query word, for title suggestions inside the book
+}
+
+// titleMatches finds books without a full-text index whose title, name, tags or description match the query,
+// best first, and adds title suggestions from inside those books after the book hits. Catalog-item metadata is
+// only used when the item stowed a single book: a multi-book item's summary and tags describe the whole set, so
+// they would match every constituent book (the knots summary would also surface the water and medicine books).
+func (s *Service) titleMatches(ctx context.Context, targets, all []view, query string) []Hit {
+	tokens := searchTokens(query)
+	if len(tokens) == 0 {
+		return nil
+	}
+	supplyBooks := map[string]int{}
+	for _, v := range all {
+		supplyBooks[v.b.supplyID]++
+	}
+	var cands []titleCandidate
+	for _, v := range targets {
+		if v.b.info.FullText {
+			continue
+		}
+		bk := v.book()
+		type field struct {
+			words  []string
+			weight int
+		}
+		fields := []field{
+			{searchTokens(bk.Title), 4},
+			{searchTokens(v.b.id + " " + v.b.info.Name), 3},
+			{searchTokens(strings.Join(bk.Tags, " ")), 2},
+			{searchTokens(v.b.info.Description), 1},
+		}
+		if it := v.b.item; it != nil && supplyBooks[v.b.supplyID] == 1 {
+			fields = append(fields,
+				field{searchTokens(it.Title), 3},
+				field{searchTokens(strings.Join(it.Tags, " ")), 2},
+				field{searchTokens(it.Summary), 1})
+		}
+		score, matched, strong := 0, 0, false
+		term, termWeight := "", 0
+		for _, tok := range tokens {
+			best := 0
+			for _, f := range fields {
+				if f.weight <= best {
+					continue
+				}
+				for _, w := range f.words {
+					if tokenMatch(tok, w) {
+						best = f.weight
+						break
+					}
+				}
+			}
+			if best == 0 {
+				continue
+			}
+			matched++
+			score += best
+			if best >= 2 {
+				strong = true
+			}
+			if best > termWeight || (best == termWeight && len(tok) > len(term)) {
+				term, termWeight = tok, best
+			}
+		}
+		if matched == 0 || (!strong && matched < 2 && len(tokens) > 1) {
+			continue
+		}
+		if phrase := strings.ToLower(strings.TrimSpace(query)); len(phrase) > 2 &&
+			strings.Contains(strings.ToLower(bk.Title), phrase) {
+			score += 4
+		}
+		cands = append(cands, titleCandidate{v: v, title: bk.Title, score: score, term: term})
+	}
+	slices.SortFunc(cands, func(a, b titleCandidate) int {
+		if a.score != b.score {
+			return b.score - a.score
+		}
+		return strings.Compare(a.title, b.title)
+	})
+	if len(cands) > maxTitleHits {
+		cands = cands[:maxTitleHits]
+	}
+	const note = "Title match: this book has no full-text index, so only its title and description were searched. Open it to browse the contents."
+	var hits []Hit
+	for _, c := range cands {
+		snippet := note
+		if d := strings.TrimSpace(c.v.b.info.Description); d != "" {
+			snippet = d + " (" + note + ")"
+		}
+		hits = append(hits, Hit{BookID: c.v.b.id, BookTitle: c.title, Title: c.title,
+			URL: RootPath + "/content/" + c.v.b.id + "/", Snippet: snippet, Match: "title"})
+	}
+	// Article titles inside those books, from kiwix-serve's title suggestions. Best effort: a suggest failure
+	// leaves the book hit, which is the part that makes the book discoverable at all.
+	for _, c := range cands {
+		if c.term == "" {
+			continue
+		}
+		sugg, err := s.Suggest(ctx, SuggestQuery{Q: c.term, Book: c.v.b.id, Limit: 3})
+		if err != nil {
+			continue
+		}
+		for _, sg := range sugg {
+			if sg.Kind != "article" {
+				continue
+			}
+			hits = append(hits, Hit{BookID: sg.BookID, BookTitle: c.title, Title: sg.Title, URL: sg.URL,
+				Snippet: note, Match: "title"})
+		}
+	}
+	return hits
 }
 
 type searchFeed struct {

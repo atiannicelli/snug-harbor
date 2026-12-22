@@ -51,6 +51,7 @@ function savedMode(): Mode {
 
 const TOOL_TEXT: Record<ToolName, string> = {
   search_library: 'Searched the library',
+  list_library: 'Checked what books are stowed',
   read_article: 'Read an article',
   search_places: 'Searched the map',
   search_my_docs: 'Searched your documents',

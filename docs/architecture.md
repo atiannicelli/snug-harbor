@@ -538,7 +538,8 @@ The orchestrator:
 
 | Tool | What it does |
 |---|---|
-| `search_library(query, limit)` | kiwix-serve full-text search across every stowed book. Returns titles, snippets and local URLs |
+| `search_library(query, book, limit)` | kiwix-serve full-text search across stowed books, plus labelled title/metadata matches for books without a full-text index (their contents are not searched). Returns titles, snippets and local URLs |
+| `list_library()` | Inventory of stowed books in every language, marking which are full-text searchable and which are title-search only, so the model can target a book or retry in another language |
 | `read_article(url)` | Fetches a local article from kiwix-serve, strips it to text, and trims it to fit the context |
 | `search_places(query, near, group, radius_m)` | Name or nearest search on the offline places index |
 | `search_my_docs(query)` | Semantic search over uploaded documents (`nomic-embed-text` embeddings in `sqlite-vec`) |

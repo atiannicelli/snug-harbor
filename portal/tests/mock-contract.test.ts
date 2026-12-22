@@ -101,6 +101,11 @@ describe('mock API matches the contract', () => {
     await get('/library/books/{book_id}', `/library/books/${books.books[0].id}`);
     const found = await get('/library/search', '/library/search?q=water');
     expect(found.results.length).toBeGreaterThan(0);
+    // A book without a full-text index is found by title/metadata, labelled as a title match.
+    const knots = await get('/library/search', '/library/search?q=how%20to%20tie%20knots%20in%20mountaineering');
+    expect(knots.results).toContainEqual(
+      expect.objectContaining({ book_id: 'zimgit-knots_en', title: 'A Library of Knots', match: 'title' }),
+    );
     await get('/library/suggest', '/library/suggest?q=hypo');
     await get('/search', '/search?q=hospital');
   });

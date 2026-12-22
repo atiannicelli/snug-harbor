@@ -350,6 +350,33 @@ export const BOOKS: BookFixture[] = [
       { path: 'Water_purification_tablets', title: 'Water purification tablets', body: ['Chlorine dioxide tablets kill bacteria and viruses within 30 minutes and most parasites within 4 hours.'] },
     ],
   ),
+  book(
+    'zimgit-knots_en',
+    Stores.zimgit,
+    'zimgit-preparedness',
+    {
+      title: 'A Library of Knots',
+      description: 'Knot-tying guides for mountaineering, sailing and rescue.',
+      language: 'en',
+      category: 'survival',
+      article_count: 1,
+      media_count: 369,
+      bytes: 48_000_000,
+      date: '2026-03-10',
+      full_text_search: false,
+      publisher: 'Kiwix',
+      licence: 'LicenseRef-zimgit',
+      attribution: 'Collected by the Kiwix zimgit project from many publishers.',
+      tags: ['knots', 'mountaineering'],
+    },
+    [
+      {
+        path: 'Mountaineering_knots',
+        title: 'Mountaineering knots',
+        body: ['The figure-eight follow-through ties a rope to a climbing harness. The bowline makes a fixed loop that can be untied after loading.'],
+      },
+    ],
+  ),
 ];
 
 export function findArticle(url: string): { book: BookFixture; article: Article } | null {
@@ -569,6 +596,7 @@ export function askInfo(state: MockState): AskInfo {
     model: { name: 'qwen3:8b', title: 'Qwen3 8B', capabilities: ['completion', 'tools', 'thinking'], context_length: 40960 },
     tools: [
       { name: 'search_library', available: true, description: 'Search the offline library' },
+      { name: 'list_library', available: true, description: 'List the books stowed in the library' },
       { name: 'read_article', available: true, description: 'Read a library page' },
       { name: 'search_places', available: true, description: 'Find places on your maps' },
       { name: 'search_my_docs', available: true, description: 'Search documents you added' },

@@ -91,7 +91,9 @@ export type paths = {
          *     share a language, so a search covers one language. With `books` it searches those books, which must share a
          *     language. Without `books` it searches every book with a full-text index in `lang`. When `lang` is omitted it
          *     uses the first language in `Accept-Language` that has stowed books, then English, then the language with
-         *     the most books.
+         *     the most books. Books without a full-text index cannot be searched inside, so on the first page up to
+         *     three of them whose title, tags or description match are merged after the full-text hits with
+         *     `match: title`; their contents were not searched.
          */
         get: operations["searchLibrary"];
         put?: never;
@@ -967,7 +969,7 @@ export type components = {
             url: string;
             /** @example /library/catalog/v2/illustration/6f1d0a8e-0000-0000-0000-000000000000?size=48 */
             icon_url?: string | null;
-            /** @description Whether the book has a full-text index. Books without one only get title suggestions. */
+            /** @description Whether the book has a full-text index. Books without one are title-search only: they can be browsed and are matched by title, tags and description, but their contents are not searched. */
             full_text_search: boolean;
             publisher?: string | null;
             /** @description SPDX expression. Full details are on `GET /sources`. */
@@ -986,12 +988,17 @@ export type components = {
             /** @description The snippet as HTML with matched words in `<b>`. Everything else is escaped. */
             snippet_html?: string | null;
             word_count?: number | null;
+            /**
+             * @description `title` when only the book's title/metadata matched because it has no full-text index; absent for a full-text hit. Title matches rank after full-text hits and only appear on the first page.
+             * @enum {string}
+             */
+            match?: "full_text" | "title";
         };
         LibrarySearchResults: {
             q: string;
             /** @description The language that was searched. */
             lang: string;
-            /** @description The books that were searched. */
+            /** @description The books that were full-text searched. Title matches may also come from books without a full-text index, which are not listed here. */
             books: components["schemas"]["BookId"][];
             /** @description Other languages with stowed books, so the portal can offer to search them. */
             other_languages?: string[];
@@ -1340,7 +1347,7 @@ export type components = {
             divisions: components["schemas"]["Division"][];
         };
         /** @enum {string} */
-        ToolName: "search_library" | "read_article" | "search_places" | "search_my_docs";
+        ToolName: "search_library" | "list_library" | "read_article" | "search_places" | "search_my_docs";
         AskInfo: {
             available: boolean;
             reason: components["schemas"]["UnavailableReason"];
