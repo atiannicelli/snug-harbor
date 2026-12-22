@@ -595,11 +595,10 @@ export function askInfo(state: MockState): AskInfo {
     reason: state.askAvailable ? null : 'service_down',
     model: { name: 'qwen3:8b', title: 'Qwen3 8B', capabilities: ['completion', 'tools', 'thinking'], context_length: 40960 },
     tools: [
-      { name: 'search_library', available: true, description: 'Search the offline library' },
+      { name: 'search', available: true, description: 'Search everything stowed at once' },
       { name: 'list_library', available: true, description: 'List the books stowed in the library' },
       { name: 'read_article', available: true, description: 'Read a library page' },
       { name: 'search_places', available: true, description: 'Find places on your maps' },
-      { name: 'search_my_docs', available: true, description: 'Search documents you added' },
     ],
     uploads: {
       allowed: state.uploadsAllowed,

@@ -170,7 +170,7 @@ function stowPlanFor(question: string, docs: StoredDocument[], lookup = false): 
     return {
       thinking: 'They are asking about someone who is very cold. I should check the medical books for hypothermia first aid, then find the nearest hospital on the map.',
       tools: [
-        { name: 'search_library', arguments: { query: 'hypothermia first aid' }, summary: 'Found 3 pages in 2 books', count: 3 },
+        { name: 'search', arguments: { query: 'hypothermia first aid' }, summary: 'Found 3 pages in 2 books', count: 3 },
         { name: 'read_article', arguments: { url: '/library/content/wikipedia_en_medicine_maxi/A/Hypothermia' }, summary: 'Read “Hypothermia”', count: 1 },
         { name: 'search_places', arguments: { group: 'hospital', near: 'Burlington' }, summary: 'Found 1 hospital nearby', count: 1 },
       ],
@@ -191,11 +191,24 @@ function stowPlanFor(question: string, docs: StoredDocument[], lookup = false): 
         '> This is general first-aid information from your offline library, not medical advice.',
     };
   }
+  if (/fraction|biology|textbook|khan|lesson/.test(q)) {
+    return {
+      thinking: 'A school topic. Courses, textbook files and the collections list are all worth a look.',
+      tools: [{ name: 'search', arguments: { query: 'fractions biology' }, summary: '1 lesson, 1 file, 1 collection', count: 3 }],
+      citations: [
+        { kind: 'lesson', title: 'Intro to fractions', url: '/learn/en/learn/#/topics/c/56c5d74af99258b4a46421b428e8fcf7', snippet: 'What a fraction is.', source_title: 'Khan Academy (English - US curriculum)' },
+        { kind: 'file', title: 'Biology 2e', url: '/files/stk_01MOCKOPENSTAX0000000000000/biology-2e.pdf', snippet: null, source_title: 'OpenStax textbooks' },
+        { kind: 'source', title: 'OpenStax textbooks', url: '/#/files?stores=stk_01MOCKOPENSTAX0000000000000', snippet: 'Free college textbooks.', source_title: 'Collection in the files section' },
+      ],
+      text:
+        'Yes. There is a Khan Academy lesson, **Intro to fractions** [1], and the OpenStax textbook **Biology 2e** [2], from the collection of OpenStax textbooks [3].',
+    };
+  }
   if (/water|purif|boil|drink/.test(q)) {
     return {
       thinking: 'Water safety. Appropedia covers solar disinfection and the preparedness guides cover boiling. A drinking water point on the map would help too.',
       tools: [
-        { name: 'search_library', arguments: { query: 'make water safe to drink' }, summary: 'Found 4 pages in 2 books', count: 4 },
+        { name: 'search', arguments: { query: 'make water safe to drink' }, summary: 'Found 4 pages in 2 books', count: 4 },
         { name: 'search_places', arguments: { group: 'water' }, summary: 'Found 1 drinking water point', count: 1 },
       ],
       citations: [
@@ -215,7 +228,7 @@ function stowPlanFor(question: string, docs: StoredDocument[], lookup = false): 
     const line = doc.text.split('\n').find((l) => q.split(/\W+/).some((w) => w.length > 3 && l.toLowerCase().includes(w))) ?? doc.text.split('\n')[0]!;
     return {
       thinking: `This is about their own documents. I'll search them.`,
-      tools: [{ name: 'search_my_docs', arguments: { query: question.slice(0, 60) }, summary: `Found 1 match in “${doc.title}”`, count: 1 }],
+      tools: [{ name: 'search', arguments: { query: question.slice(0, 60) }, summary: `Found 1 match in “${doc.title}”`, count: 1 }],
       citations: [{ kind: 'document', title: doc.title, url: doc.url, snippet: line.slice(0, 160), document_id: doc.id, page: null }],
       text: `Your document **${doc.title}** says:\n\n> ${line.replace(/^#+\s*/, '')}\n\nThat's the most relevant part I found [1].`,
     };
@@ -227,7 +240,7 @@ function stowPlanFor(question: string, docs: StoredDocument[], lookup = false): 
       if (words.some((w) => hay.includes(w))) {
         return {
           thinking: `Searching the library for “${words.join(' ')}”.`,
-          tools: [{ name: 'search_library', arguments: { query: words.join(' ') }, summary: `Found “${article.title}”`, count: 1 }],
+          tools: [{ name: 'search', arguments: { query: words.join(' ') }, summary: `Found “${article.title}”`, count: 1 }],
           citations: [libraryCitation(book.id, article.path, article.body[0]!.slice(0, 140))],
           text: `Here's what your library says about **${article.title}**:\n\n${article.body[0]} [1]`,
         };
@@ -236,7 +249,7 @@ function stowPlanFor(question: string, docs: StoredDocument[], lookup = false): 
   }
   return {
     thinking: 'Nothing obvious in the library; I will answer briefly and suggest where to look.',
-    tools: [{ name: 'search_library', arguments: { query: question.slice(0, 60) }, summary: 'No matching pages', count: 0 }],
+    tools: [{ name: 'search', arguments: { query: question.slice(0, 60) }, summary: 'No matching pages', count: 0 }],
     citations: [],
     text: `I couldn't find anything about that in your offline library. Try the **Library** search with different words, or ask about first aid, water, shelter or repairs.`,
   };

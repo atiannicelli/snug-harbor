@@ -99,6 +99,8 @@ func (d *Daemon) openStores(ctx context.Context) error {
 		Models:    d.askModels,
 		Library:   kiwix.AskLibrary{S: d.kiwix},
 		Places:    askPlaces{ix: d.index},
+		Learn:     kolibri.AskLearn{S: d.kolibri},
+		Finder:    askFinder{d},
 		Documents: d.docs,
 		PromptDir: filepath.Join(d.cfg.StateDir, "ask"),
 		Log:       d.log.With("component", "ask"),

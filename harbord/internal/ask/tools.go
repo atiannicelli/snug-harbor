@@ -68,6 +68,43 @@ type LibrarySearcher interface {
 	Article(ctx context.Context, book, path string) (Article, error)
 }
 
+// LearnHit is one course lesson or topic found by the search tool.
+type LearnHit struct {
+	Title       string
+	Description string
+	// Kind is video, exercise, document or topic.
+	Kind string
+	// Channel is the course channel it is in, and Path the topics between the channel and it.
+	Channel string
+	Path    []string
+	// URL opens it in the portal's Learn section.
+	URL string
+}
+
+// LearnSearcher backs the search tool's courses (Kolibri).
+type LearnSearcher interface {
+	// Available reports whether there is a course channel to search.
+	Available(ctx context.Context) bool
+	Search(ctx context.Context, query string, limit int) ([]LearnHit, error)
+}
+
+// FindHit is a stowed collection, or a file in one, found by the search tool.
+type FindHit struct {
+	// Kind is "source" for a collection and "file" for a file.
+	Kind    string
+	Title   string
+	Summary string
+	// URL is a portal link: a route ("/#/...") or a file URL ("/files/...").
+	URL     string
+	Section string
+}
+
+// Finder backs the search tool's collections and files, which search of the library's books doesn't cover.
+type Finder interface {
+	FindSources(ctx context.Context, query string, limit int) ([]FindHit, error)
+	FindFiles(ctx context.Context, query string, limit int) ([]FindHit, error)
+}
+
 // Location is a WGS 84 point.
 type Location struct {
 	Lat float64 `json:"lat"`
@@ -118,6 +155,9 @@ type DocSearcher interface {
 
 // Tool names.
 const (
+	// ToolSearch searches everything stowed at once. It replaces ToolSearchLibrary and ToolSearchMyDocs, which are no
+	// longer offered to the model but are still recognised in stored messages and in a request's tools list.
+	ToolSearch        = "search"
 	ToolSearchLibrary = "search_library"
 	ToolListLibrary   = "list_library"
 	ToolReadArticle   = "read_article"
@@ -137,35 +177,38 @@ var emergencyGroups = []string{"hospital", "urgent_care", "pharmacy", "doctor", 
 
 var toolDefs = []toolDef{
 	{
-		name:    ToolSearchLibrary,
-		summary: "Full-text search across the offline library (Wikipedia, medical and survival guides and other books).",
-		description: "Search the offline library (Wikipedia, medical references, how-to and survival guides) and " +
-			"return matching articles with snippets. Books without a full-text index are included as title " +
-			"matches when their title or description matches; their contents were not searched. Use " +
-			"read_article to read an article in full, and list_library to see what books are stowed.",
+		name:    ToolSearch,
+		summary: "Searches everything stowed at once: library articles, files, courses and lessons, collections and your documents.",
+		description: "Search everything stored on this computer at once: library articles (Wikipedia, medical and " +
+			"survival guides, how-tos), downloadable files (textbooks, manuals, databases), courses and lessons " +
+			"(such as Khan Academy), other collections (maps, tools, apps) and the user's own documents. Use it to find " +
+			"anything the user asks whether you have: an article, a textbook, a lesson, a guide. Every result " +
+			"has a link. Books without a full-text index are included as title matches when their title or " +
+			"description matches; their contents were not searched. Use read_article to read a library article in " +
+			"full, and list_library to see what books are stowed.",
 		params: `{"type":"object","properties":{` +
 			`"query":{"type":"string","description":"What to search for, in a few keywords"},` +
 			`"book":{"type":"string","description":"Optional book id from an earlier result or list_library, to search only that book"},` +
-			`"limit":{"type":"integer","minimum":1,"maximum":10,"description":"Number of results (default 5)"}},` +
+			`"limit":{"type":"integer","minimum":1,"maximum":10,"description":"Library articles to return (default 5)"}},` +
 			`"required":["query"]}`,
 	},
 	{
 		name:    ToolListLibrary,
 		summary: "Lists the books stowed in the offline library, with their languages and whether they are full-text or title-search only.",
 		description: "List every book stowed in the offline library: id, title, language, category and whether " +
-			"it is full-text searchable or title-search only. Use it when search_library finds nothing useful, " +
-			"to pick a book to search directly with search_library's book argument, or to check books in " +
-			"another language.",
+			"it is full-text searchable or title-search only. It lists only the library's own books (encyclopedias and " +
+			"reference works), not files such as textbooks, nor courses, nor other collections: use search to find those. " +
+			"Use it to pick a book to search directly with search's book argument, or to check books in another language.",
 		params: `{"type":"object","properties":{}}`,
 	},
 	{
 		name:    ToolReadArticle,
-		summary: "Reads a library article found by search_library.",
-		description: "Read the text of a library article returned by search_library, using its book and path. " +
+		summary: "Reads a library article found by search.",
+		description: "Read the text of a library article returned by search, using its book and path. " +
 			"Long articles are trimmed.",
 		params: `{"type":"object","properties":{` +
-			`"book":{"type":"string","description":"The book id from search_library"},` +
-			`"path":{"type":"string","description":"The article path from search_library"}},` +
+			`"book":{"type":"string","description":"The book id from search"},` +
+			`"path":{"type":"string","description":"The article path from search"}},` +
 			`"required":["book","path"]}`,
 	},
 	{
@@ -180,18 +223,12 @@ var toolDefs = []toolDef{
 			`"radius_m":{"type":"number","minimum":100,"maximum":200000,"description":"Search radius in metres"},` +
 			`"limit":{"type":"integer","minimum":1,"maximum":20,"description":"Number of results (default 5)"}}}`,
 	},
-	{
-		name:        ToolSearchMyDocs,
-		summary:     "Searches documents uploaded to this chat and the shared library documents.",
-		description: "Search the user's uploaded documents and the shared library documents, and return the most relevant passages.",
-		params: `{"type":"object","properties":{` +
-			`"query":{"type":"string","description":"What to look for"},` +
-			`"limit":{"type":"integer","minimum":1,"maximum":8,"description":"Number of passages (default 5)"}},` +
-			`"required":["query"]}`,
-	},
 }
 
 func validTool(name string) bool {
+	if name == ToolSearchLibrary || name == ToolSearchMyDocs {
+		return true // retired: asking for either now means the search tool
+	}
 	for _, t := range toolDefs {
 		if t.name == name {
 			return true
@@ -203,12 +240,13 @@ func validTool(name string) bool {
 // toolAvailability says which tools have content behind them, for the session when sessionID isn't "".
 func (s *Service) toolAvailability(ctx context.Context, sessionID string) map[string]bool {
 	lib := s.opts.Library != nil && s.opts.Library.Available(ctx)
+	docs := s.opts.Docs != nil && s.opts.Docs.HasDocuments(ctx, sessionID)
+	learn := s.opts.Learn != nil && s.opts.Learn.Available(ctx)
 	return map[string]bool{
-		ToolSearchLibrary: lib,
-		ToolListLibrary:   lib,
-		ToolReadArticle:   lib,
-		ToolSearchPlaces:  s.opts.Places != nil && s.opts.Places.Available(ctx),
-		ToolSearchMyDocs:  s.opts.Docs != nil && s.opts.Docs.HasDocuments(ctx, sessionID),
+		ToolSearch:       lib || docs || learn || s.opts.Finder != nil,
+		ToolListLibrary:  lib,
+		ToolReadArticle:  lib,
+		ToolSearchPlaces: s.opts.Places != nil && s.opts.Places.Available(ctx),
 	}
 }
 
@@ -219,6 +257,9 @@ func (s *Service) chatTools(ctx context.Context, sessionID string, requested []s
 	want := map[string]bool{}
 	for _, n := range requested {
 		want[n] = true
+	}
+	if want[ToolSearchLibrary] || want[ToolSearchMyDocs] {
+		want[ToolSearch] = true
 	}
 	var out []ollamaapi.Tool
 	for _, t := range toolDefs {
@@ -333,6 +374,8 @@ type toolResult struct {
 	extra   []string
 	// text is output that isn't a citable source, such as the list_library inventory.
 	text string
+	// note is told to the model after the results, for example which part of a search failed.
+	note string
 }
 
 func (r *toolResult) add(c Citation, extra string) {
@@ -412,6 +455,8 @@ func (s *Service) runTool(ctx context.Context, sessionID, name string, args map[
 	ctx, cancel := context.WithTimeout(ctx, s.opts.ToolTimeout)
 	defer cancel()
 	switch name {
+	case ToolSearch:
+		return s.searchAll(ctx, sessionID, args)
 	case ToolSearchLibrary:
 		return s.searchLibrary(ctx, args)
 	case ToolListLibrary:
@@ -484,8 +529,9 @@ func (s *Service) listLibrary(ctx context.Context) (toolResult, error) {
 		return toolResult{}, err
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s stowed. Search one directly with search_library's book argument using its id. "+
-		"\"Title search only\" books have no full-text index: search_library matches their title and description, "+
+	fmt.Fprintf(&b, "%s stowed. These are only the library's own books. For textbooks and other files, courses, "+
+		"lessons and collections, call search. To search one book, call search with its id as the book argument. "+
+		"\"Title search only\" books have no full-text index: search matches their title and description, "+
 		"but not their contents.\n", plural(len(books), "book", "books"))
 	for _, bk := range books {
 		search := "full-text search"
@@ -510,7 +556,7 @@ func (s *Service) readArticle(ctx context.Context, args map[string]any, maxChars
 		book, path = b, p
 	}
 	if book == "" || path == "" {
-		return toolResult{}, errors.New("book and path are required; take them from a search_library result")
+		return toolResult{}, errors.New("book and path are required; take them from a search result")
 	}
 	a, err := s.opts.Library.Article(ctx, book, path)
 	if err != nil {
@@ -698,9 +744,12 @@ func toolText(res toolResult, numbered []Citation) string {
 		if res.text != "" {
 			return res.text
 		}
-		return "No results."
+		return strings.TrimSpace("No results. " + res.note)
 	}
 	var b strings.Builder
+	if res.text != "" {
+		b.WriteString(res.text + "\n\n")
+	}
 	for i, c := range numbered {
 		fmt.Fprintf(&b, "[%d] %s", c.N, c.Title)
 		if c.SourceTitle != nil {
@@ -713,6 +762,9 @@ func toolText(res toolResult, numbered []Citation) string {
 			b.WriteString("\n" + res.extra[i])
 		}
 		b.WriteString("\n\n")
+	}
+	if res.note != "" {
+		b.WriteString(res.note)
 	}
 	return strings.TrimSpace(b.String())
 }

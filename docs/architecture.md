@@ -510,7 +510,7 @@ sequenceDiagram
   B->>R: POST message
   R->>O: chat with tools
   O-->>R: tool call
-  R->>T: search_library, search_places
+  R->>T: search, search_places
   T-->>R: results
   R-->>B: tool_result, citation
   R->>O: chat with results
@@ -538,11 +538,33 @@ The orchestrator:
 
 | Tool | What it does |
 |---|---|
-| `search_library(query, book, limit)` | kiwix-serve full-text search across stowed books, plus labelled title/metadata matches for books without a full-text index (their contents are not searched). Returns titles, snippets and local URLs |
+| `search(query, book, limit)` | Looks everywhere at once, in parallel, and returns numbered, linked results. See below |
 | `list_library()` | Inventory of stowed books in every language, marking which are full-text searchable and which are title-search only, so the model can target a book or retry in another language |
 | `read_article(url)` | Fetches a local article from kiwix-serve, strips it to text, and trims it to fit the context |
 | `search_places(query, near, group, radius_m)` | Name or nearest search on the offline places index |
-| `search_my_docs(query)` | Semantic search over uploaded documents (`nomic-embed-text` embeddings in `sqlite-vec`) |
+
+`search` replaced `search_library` and `search_my_docs`. Both names are still recognised in stored messages and in a
+request's `tools`, where either means `search`, but neither is offered to the model. One tool is simpler for a small
+model than several, and it means one question is enough to find a book, a textbook, a lesson or a document. It
+searches, each with its own time limit so a slow one can't spoil the others:
+
+| Where | What it finds | Citation `kind` and link |
+|---|---|---|
+| The library's books | kiwix-serve full-text search, plus labelled title and metadata matches for books without a full-text index | `library`: the page, opened in the portal's reader |
+| Courses | Kolibri's own content search, across every channel (Khan Academy and others): lessons and topics, with their path | `lesson`: `/learn/en/learn/#/topics/c/<id>` for a lesson, `/topics/t/<id>` for a topic |
+| Files | Titles and file names in the file collections (textbooks, manuals, databases) | `file`: `/files/<store_id>/<path>` |
+| Collections | Title, tags, category and summary of the stowed collections that aren't books (files, courses, maps, apps, tools), so "what do you have on X?" has an answer | `source`: the portal page that shows it |
+| The person's documents | Semantic search over uploaded documents, when there are any | `document` |
+
+Giving `book` searches that book and nothing else. If one part fails, the result names it and says that it isn't the
+same as having nothing, so the model doesn't report "not found". Files are found by title and file name, not by what is
+inside them. The inside of PDFs and drug labels isn't indexed yet.
+
+**A request for the list of books.** A small model reads "do you have a biology textbook?" as a request for the list
+of books and calls `list_library`, which holds only the library's own books, so it would answer that there isn't one.
+Telling it otherwise in the tool descriptions, the rules and the list itself didn't change that, so when the model
+calls `list_library` the server also runs `search` with the user's own question, without its filler words, and returns
+those results together with the list.
 
 Every source the answer used becomes a numbered `citation` that links to the local page, map point or document, so
 people can check the answer.
@@ -602,7 +624,7 @@ sessions belong to that cookie. A browser lists only its own sessions. Sessions 
 
 **Documents.** There are two kinds:
 
-- **Library documents** are uploaded by the admin through the menu-bar app. Everyone's `search_my_docs` can search
+- **Library documents** are uploaded by the admin through the menu-bar app. Everyone's `search` can search
   them.
 - **Session documents** are attached to one chat from the portal and searched only in that chat. LAN uploads are off by
   default (`allow_uploads: false`). When on, they are limited to 25 MB per file and 5 files per session.
