@@ -572,6 +572,12 @@ browser. It is off by default and the portal's **Show reasoning** switch sets it
 reasoning back in the next round of tool calls. While the reasoning is hidden and nothing else is moving, the portal
 shows "Working on it…".
 
+**Failed lookups.** A tool call that runs out of its 20 seconds is tried once more, because the library may only have
+been busy. If it still fails, the model is told that this is a failure and not an empty result, so it must not say that
+nothing was found. Later in the conversation, an answer that followed a failed lookup (with no lookup that worked) is
+left out of the history sent to the model, together with the question it answered. Otherwise the model takes its own
+"nothing found" as fact and, asked again, repeats it without searching.
+
 **Answers from memory.** In `auto` the model may answer without searching. The portal marks every finished answer that
 made no tool call with "Answered from memory. Not looked up in the library." and a **Check in library** button, which
 asks the same question again in `always` mode. The mark comes from the message's tool calls, not from the model, so it
