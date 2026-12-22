@@ -303,6 +303,23 @@ extension MockAdminAPI {
         .ok(.init(body: .json(state.lan)))
     }
 
+    /// The DNS and HTTPS servers run while sharing is on, as in the real daemon.
+    public func getLanNames(_ input: Operations.GetLanNames.Input) async throws -> Operations.GetLanNames.Output {
+        let on = state.lan.sharing
+        let address = state.lan.interfaces.first?.ipv4
+        let reason: String? = on ? nil : "Sharing is off"
+        return .ok(.init(body: .json(.init(
+            names: ["snugharbor.home.arpa", "snugharbor.local", "harbor.local"],
+            address: address,
+            dns: .init(state: on ? .running : .stopped, reason: reason, port: 53, queries: on ? 5230 : nil, blocked: on ? 812 : nil),
+            https: .init(
+                state: on ? .running : .stopped, reason: reason, port: 443, url: "https://snugharbor.home.arpa/",
+                certificate: .init(value1: .init(
+                    fingerprintSha256: "6B:1E:0A:44:C2:9D:57:F3:AA:10:38:E5:7C:92:0D:B4:61:2F:8E:D7:43:19:B0:5A:C6:E1:72:3D:94:08:AF:55",
+                    subject: "Caddy Local Authority - 2026 ECC Root",
+                    notBefore: Date(timeIntervalSince1970: 1_790_000_000), notAfter: Date(timeIntervalSince1970: 2_105_000_000))))))))
+    }
+
     public func setSharing(_ input: Operations.SetSharing.Input) async throws -> Operations.SetSharing.Output {
         guard case .json(let body) = input.body else { return .unprocessableContent(Self.invalid("", "Expected JSON.")) }
         if body.enabled && boundPort(state.lanSettings.port) == nil {

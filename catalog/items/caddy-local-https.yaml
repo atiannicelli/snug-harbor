@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../schema.json
+schema_version: 1
+id: caddy-local-https
+title: Secure local web address (Caddy)
+summary: Serves Snug Harbor over HTTPS on your home network from a certificate authority of its own. Devices that install the certificate open https://snugharbor.home.arpa with no warning, and can share their location with the map.
+category: computing
+tags:
+- https
+- network
+phase: mvp
+languages:
+- zxx
+homepage: https://caddyserver.com/
+publisher: Caddy
+source:
+  adapter: http-file
+  config:
+    url: https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_mac_arm64.tar.gz
+    bytes: 17162425
+    version: 2.11.9
+    checksum:
+      kind: pinned
+      algorithm: sha256
+      value: d075afc620376679a77b453399bf7ada264cab3280b2833e4ed1372abc0c1c13
+    unpack: tar.gz
+variants:
+- id: macos-arm64
+  title: macOS on Apple silicon
+  tier: standard
+  approx_bytes: 17162425
+default_variant: macos-arm64
+licence:
+  spdx: Apache-2.0
+  name: Apache License 2.0
+  url: https://github.com/caddyserver/caddy/blob/master/LICENSE
+attribution: Caddy, Apache 2.0.
+size:
+  resolver: pinned
+  accuracy: exact
+  stored_ratio: 2.7
+schedule:
+  kind: on_release
+  check_every: P1D
+serve:
+  service: caddy
+  section: none
+storage:
+  dir: runtimes
+notes: >-
+  Pinned in the catalog, so a catalog update is what moves Caddy to a new version. It runs only while LAN sharing is on.
+  It makes a private certificate authority the first time it starts and keeps its keys on this Mac, in Snug Harbor's
+  state folder. Devices trust HTTPS here only after you install that authority's certificate from the trust page; anyone
+  who gets the keys could impersonate any website to those devices, so don't copy that folder.

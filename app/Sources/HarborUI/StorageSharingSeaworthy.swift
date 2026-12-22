@@ -121,6 +121,7 @@ struct SharingView: View {
                 }
                 if let settings = store.lanSettings { autoSettings(settings) }
                 if let lan = store.lan { routerSetup(lan) }
+                if let lan = store.lan, let names = store.lanNames { namesBox(lan, names) }
                 interfaces
                 if let settings = store.lanSettings { fixedAddress(settings) }
             }
@@ -286,6 +287,39 @@ struct SharingView: View {
             }
             .padding(6)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The DNS and HTTPS servers: whether they run, the names they give this Mac, and where a device installs the
+    /// certificate.
+    private func namesBox(_ lan: Schemas.LanState, _ names: Schemas.LanNames) -> some View {
+        let summary = NamesSummary(names, port: lan.port, sharing: lan.sharing)
+        return GroupBox("Names, ad blocking and HTTPS") {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(names.names, id: \.self) { CopyRow(title: $0 == names.names.first ? "Names" : "", value: $0) }
+                statusLine("Ad blocking (DNS)", summary.dns)
+                statusLine("HTTPS", summary.https)
+                if let cert = summary.certificate {
+                    Text(cert).font(.caption).foregroundStyle(.secondary)
+                }
+                if let trust = summary.trustURL {
+                    Divider()
+                    Text("To open \(names.https.url) without a warning, each phone, computer or TV opens this page once and installs the certificate:")
+                        .fixedSize(horizontal: false, vertical: true)
+                    AddressRow(title: "Trust page", url: trust)
+                }
+            }
+            .padding(6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func statusLine(_ title: String, _ line: NamesSummary.Line) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).foregroundStyle(.secondary).frame(width: 150, alignment: .leading)
+            Image(systemName: line.tone == .good ? "checkmark.circle.fill" : line.tone == .problem ? "exclamationmark.triangle.fill" : "circle.dashed")
+                .foregroundStyle(line.tone == .good ? Color.green : line.tone == .problem ? Color.orange : Color.secondary)
+            Text(line.text).fixedSize(horizontal: false, vertical: true)
         }
     }
 

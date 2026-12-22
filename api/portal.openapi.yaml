@@ -142,6 +142,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Status'
+  /trust:
+    get:
+      tags: [Status]
+      operationId: getTrust
+      summary: What the trust page needs to install the HTTPS certificate
+      description: |
+        Snug Harbor serves HTTPS from its own certificate authority, so a device shows a warning until it trusts that
+        authority's root certificate. The trust page offers the download and the steps for iPhone, Mac, Android and
+        Windows. `ready` is false until the HTTPS server has started once and made its certificate. The two files in
+        `downloads` are public and carry no key.
+      responses:
+        '200':
+          description: Trust page data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trust'
   /sections:
     get:
       tags: [Status]
@@ -1647,6 +1664,60 @@ components:
           type: string
 
     # ---------- Status ----------
+    Trust:
+      type: object
+      required: [ready, reason, https_url, https_running, names, certificate, downloads]
+      properties:
+        ready:
+          description: The certificate exists and can be downloaded.
+          type: boolean
+        reason:
+          description: |
+            Why it isn't ready. `not_installed`: the HTTPS server isn't stowed. `starting`: it hasn't made its
+            certificate yet, which takes a few seconds after sharing turns on.
+          enum: [not_installed, starting, null]
+          type: [string, 'null']
+        https_url:
+          description: The address to open once the certificate is installed.
+          type: string
+          examples: ['https://snugharbor.home.arpa/']
+        https_running:
+          type: boolean
+        names:
+          type: array
+          items:
+            type: string
+        certificate:
+          oneOf:
+            - $ref: '#/components/schemas/TrustCertificate'
+            - type: 'null'
+        downloads:
+          type: object
+          required: [certificate, profile]
+          properties:
+            certificate:
+              description: The root certificate as a PEM `.crt` file, for Mac, Windows, Android and Linux.
+              type: string
+              examples: [/trust/snug-harbor-root.crt]
+            profile:
+              description: The same certificate as an Apple configuration profile, for iPhone, iPad and Mac.
+              type: string
+              examples: [/trust/snug-harbor.mobileconfig]
+    TrustCertificate:
+      type: object
+      required: [fingerprint_sha256, subject, not_before, not_after]
+      properties:
+        fingerprint_sha256:
+          description: SHA-256 of the certificate as upper-case hex pairs separated by colons, to compare on the device.
+          type: string
+        subject:
+          type: string
+        not_before:
+          type: string
+          format: date-time
+        not_after:
+          type: string
+          format: date-time
     Status:
       type: object
       required:

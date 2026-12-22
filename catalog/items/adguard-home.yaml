@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../schema.json
+schema_version: 1
+id: adguard-home
+title: Ad blocking and local names (AdGuard Home)
+summary: A DNS server for the whole house. It blocks ads and trackers for every device that uses your router, and gives this Mac the names snugharbor.home.arpa and snugharbor.local, with or without the internet.
+category: computing
+tags:
+- dns
+- network
+phase: mvp
+languages:
+- zxx
+homepage: https://adguard.com/adguard-home/overview.html
+publisher: AdGuard
+source:
+  adapter: http-file
+  config:
+    url: https://github.com/AdguardTeam/AdGuardHome/releases/download/v1.0.3/AdGuardHome_darwin_arm64.zip
+    bytes: 12095321
+    version: 1.0.3
+    checksum:
+      kind: pinned
+      algorithm: sha256
+      value: 50f5f09d8779ec8330ccd5a2070e398ef848fe35fe25b975d4873d1e977ccbe7
+    unpack: zip
+variants:
+- id: macos-arm64
+  title: macOS on Apple silicon
+  tier: standard
+  approx_bytes: 12095321
+  approx_note: The server only. Its filter list and statistics add a few megabytes.
+default_variant: macos-arm64
+licence:
+  spdx: GPL-3.0-only
+  name: GNU General Public License v3.0
+  url: https://github.com/AdguardTeam/AdGuardHome/blob/master/LICENSE.txt
+source_code:
+  url: https://github.com/AdguardTeam/AdGuardHome/archive/refs/tags/v{version}.tar.gz
+  approx_bytes: 12989868
+attribution: AdGuard Home, GPL 3.0.
+size:
+  resolver: pinned
+  accuracy: exact
+  stored_ratio: 2.8
+schedule:
+  kind: on_release
+  check_every: P1D
+serve:
+  service: adguard
+  section: none
+storage:
+  dir: runtimes
+notes: >-
+  Pinned in the catalog, so a catalog update is what moves AdGuard Home to a new version. It runs only while LAN sharing
+  is on, listens for DNS on port 53 for devices on your network, and keeps its web page on this Mac only. Snug Harbor
+  writes its settings; changes made in its own web page are replaced the next time the address or version changes. The
+  ad-blocking list downloads while the internet is up and is kept on disk, so blocking and the local names keep working
+  through an outage.

@@ -1377,6 +1377,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LanState'
+  /lan/names:
+    get:
+      tags: [LAN]
+      operationId: getLanNames
+      summary: The names this Mac answers to, and the DNS and HTTPS servers behind them
+      description: |
+        Snug Harbor runs AdGuard Home (DNS with ad blocking) and Caddy (HTTPS from a local certificate authority) while
+        LAN sharing is on. Both are stowed runtimes: while one isn't stowed its `state` is `unavailable`. The address
+        is the one the DNS names resolve to, and the one to reserve in the router.
+      responses:
+        '200':
+          description: The names and servers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LanNames'
   /lan/sharing:
     put:
       tags: [LAN]
@@ -3989,6 +4005,74 @@ components:
           oneOf:
             - $ref: '#/components/schemas/LanNetwork'
             - type: 'null'
+    LanNames:
+      type: object
+      required: [names, address, dns, https]
+      properties:
+        names:
+          description: |
+            The host names that resolve to this Mac: `snugharbor.home.arpa` through DNS, `snugharbor.local` through
+            Bonjour and DNS, and `harbor.local`, which is kept so existing bookmarks and apps keep working.
+          type: array
+          items:
+            type: string
+          examples: [[snugharbor.home.arpa, snugharbor.local, harbor.local]]
+        address:
+          description: The IPv4 address the names resolve to. `null` while the Mac has none.
+          type: [string, 'null']
+          examples: [192.168.1.20]
+        dns:
+          type: object
+          required: [state, reason, port, queries, blocked]
+          properties:
+            state:
+              $ref: '#/components/schemas/ServiceState'
+            reason:
+              type: [string, 'null']
+            port:
+              type: integer
+              examples: [53]
+            queries:
+              description: DNS queries in the last 24 hours. `null` while AdGuard Home isn't answering.
+              type: [integer, 'null']
+            blocked:
+              description: Queries blocked as ads or trackers in the last 24 hours. `null` while AdGuard Home isn't answering.
+              type: [integer, 'null']
+        https:
+          type: object
+          required: [state, reason, port, url, certificate]
+          properties:
+            state:
+              $ref: '#/components/schemas/ServiceState'
+            reason:
+              type: [string, 'null']
+            port:
+              type: integer
+              examples: [443]
+            url:
+              type: string
+              examples: ['https://snugharbor.home.arpa/']
+            certificate:
+              description: The local certificate authority's root certificate. `null` until Caddy has started once.
+              oneOf:
+                - $ref: '#/components/schemas/LanCertificate'
+                - type: 'null'
+    LanCertificate:
+      type: object
+      required: [fingerprint_sha256, subject, not_before, not_after]
+      properties:
+        fingerprint_sha256:
+          description: SHA-256 of the certificate, as upper-case hex pairs separated by colons.
+          type: string
+        subject:
+          type: string
+          examples: [Caddy Local Authority - 2026 ECC Root]
+        not_before:
+          type: string
+          format: date-time
+        not_after:
+          type: string
+          format: date-time
     LanNetwork:
       description: |
         The network of the Mac's default route, identified by the router's MAC address (from the ARP table) and the

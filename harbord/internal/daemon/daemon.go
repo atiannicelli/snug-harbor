@@ -319,6 +319,7 @@ func (d *Daemon) openAdmin() error {
 	d.admin = adminapi.New(d.adminDeps())
 	mux := d.admin.Mux()
 	lan.Handlers{M: d.lan}.Mount(mux, adminapi.Prefix)
+	d.names().MountAdmin(mux, adminapi.Prefix)
 	connectivity.Handlers{M: d.mon}.Mount(mux, adminapi.Prefix)
 	d.rdy.Mount(mux, adminapi.Prefix)
 	d.media.MountAdmin(mux, adminapi.Prefix)
@@ -413,4 +414,9 @@ func loopbackClient() *http.Client {
 			},
 		},
 	}
+}
+
+// names describes the DNS and HTTPS servers to the admin API and the portal.
+func (d *Daemon) names() localnet.Reporter {
+	return localnet.Reporter{AdGuard: d.adguard, Caddy: d.caddy}
 }
