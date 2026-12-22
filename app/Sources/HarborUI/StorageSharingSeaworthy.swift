@@ -120,6 +120,7 @@ struct SharingView: View {
                     if lan.sharing { addresses(lan) }
                 }
                 if let settings = store.lanSettings { autoSettings(settings) }
+                if let lan = store.lan { routerSetup(lan) }
                 interfaces
                 if let settings = store.lanSettings { fixedAddress(settings) }
             }
@@ -252,6 +253,42 @@ struct SharingView: View {
         }
     }
 
+    /// The hardware address and the three router settings that give every device a fixed address and DNS server for
+    /// this Mac. The user does this once in the router's admin page.
+    @ViewBuilder
+    private func routerSetup(_ lan: Schemas.LanState) -> some View {
+        GroupBox("Router setup") {
+            VStack(alignment: .leading, spacing: 10) {
+                if let setup = RouterSetup(lan) {
+                    Text("Do this once in your router's admin page so every device on the network can find this Mac.")
+                        .foregroundStyle(.secondary)
+                    CopyRow(title: "Hardware (MAC) address", value: setup.macAddress)
+                    CopyRow(title: "Reserved address", value: setup.ipv4)
+                    if let router = setup.routerIPv4 { CopyRow(title: "Router", value: router) }
+                    ForEach(Array(setup.steps.enumerated()), id: \.offset) { index, step in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text("\(index + 1).").monospacedDigit().foregroundStyle(.secondary)
+                            Text(step).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    ForEach(setup.warnings, id: \.self) { warning in
+                        Label(warning, systemImage: "exclamationmark.triangle")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button("Copy these settings", systemImage: "doc.on.doc") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(setup.summary, forType: .string)
+                    }
+                } else {
+                    Text("This Mac has no network connection with an address yet. Connect it to your router, preferably with Ethernet, and the settings to enter appear here.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     /// Whether the router reserves this Mac's address; harbord records the confirmation.
     private func fixedAddress(_ settings: Schemas.LanSettings) -> some View {
         let current = store.lan?.interfaces.compactMap(\.ipv4).first
@@ -293,6 +330,24 @@ struct SharingView: View {
                     Text("Ethernet is more reliable than Wi-Fi for a server.").font(.caption).foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+}
+
+/// A labelled value in a monospaced font with a Copy button.
+struct CopyRow: View {
+    var title: String
+    var value: String
+
+    var body: some View {
+        HStack {
+            Text(title).foregroundStyle(.secondary).frame(width: 150, alignment: .leading)
+            Text(value).font(.body.monospaced()).textSelection(.enabled)
+            Button("Copy", systemImage: "doc.on.doc") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(value, forType: .string)
+            }
+            .labelStyle(.iconOnly).buttonStyle(.borderless)
         }
     }
 }

@@ -124,8 +124,10 @@ settings.
 ### 6. Give the Mac a fixed address (you)
 
 In your router's admin page, add a DHCP reservation for the Mac, which some routers call a static lease. The address in
-QR codes, bookmarks and printed signs then never changes. Snug Harbor shows the Mac's address and MAC address on its
-Sharing page so you can copy them. Then tick **I've reserved this address** in the checklist. `harbord` records the
+QR codes, bookmarks and printed signs then never changes. Snug Harbor shows the Mac's address and MAC address, with Copy buttons, in the **Router setup** box on its
+Sharing page. The box also lists the two DNS settings: set the router's first DNS server to the Mac's address and a
+public server such as `1.1.1.1` as the second. Many routers don't treat the second server as a strict fallback, so some
+ads may get through. Then tick **I've reserved this address** in the checklist. `harbord` records the
 address you confirmed and warns if the Mac later gets a different one. Setting a manual address in System Settings →
 Network also passes, with no confirmation needed.
 
