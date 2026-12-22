@@ -7,7 +7,8 @@ import (
 	"github.com/atiannicelli/snug-harbor/harbord/internal/supervisor"
 )
 
-// AskLibrary adapts the service to ask.LibrarySearcher for Ask's search_library and read_article tools.
+// AskLibrary adapts the service to ask.LibrarySearcher for Ask's search_library, list_library and read_article
+// tools.
 type AskLibrary struct{ S *Service }
 
 var _ ask.LibrarySearcher = AskLibrary{}
@@ -22,6 +23,7 @@ func (a AskLibrary) Available(ctx context.Context) bool {
 }
 
 // Search runs a full-text search in book, or across the books of the most relevant language when book is "".
+// Books without a full-text index come back as title matches (Match "title", possibly with no article path).
 func (a AskLibrary) Search(ctx context.Context, query, book string, limit int) ([]ask.LibraryHit, error) {
 	q := SearchQuery{Q: query, Limit: limit}
 	if book != "" {
@@ -34,11 +36,25 @@ func (a AskLibrary) Search(ctx context.Context, query, book string, limit int) (
 	out := make([]ask.LibraryHit, 0, len(res.Results))
 	for _, h := range res.Results {
 		_, path, ok := ParseContentURL(h.URL)
-		if !ok {
+		if !ok && h.Match != "title" {
 			continue
 		}
 		out = append(out, ask.LibraryHit{BookID: h.BookID, BookTitle: h.BookTitle, Path: path, Title: h.Title,
-			Snippet: h.Snippet, URL: h.URL})
+			Snippet: h.Snippet, URL: h.URL, Match: h.Match})
+	}
+	return out, nil
+}
+
+// Books lists every served book, in every language, for Ask's list_library inventory.
+func (a AskLibrary) Books(ctx context.Context) ([]ask.LibraryBook, error) {
+	books, _, err := a.S.Books(ctx, "", "", "")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ask.LibraryBook, 0, len(books))
+	for _, b := range books {
+		out = append(out, ask.LibraryBook{ID: b.ID, Title: b.Title, Description: b.Description,
+			Language: b.Language, Category: b.Category, FullTextSearch: b.FullTextSearch})
 	}
 	return out, nil
 }

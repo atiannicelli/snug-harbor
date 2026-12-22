@@ -235,7 +235,9 @@ paths:
         share a language, so a search covers one language. With `books` it searches those books, which must share a
         language. Without `books` it searches every book with a full-text index in `lang`. When `lang` is omitted it
         uses the first language in `Accept-Language` that has stowed books, then English, then the language with
-        the most books.
+        the most books. Books without a full-text index cannot be searched inside, so on the first page up to
+        three of them whose title, tags or description match are merged after the full-text hits with
+        `match: title`; their contents were not searched.
       parameters:
         - $ref: '#/components/parameters/RequiredQ'
         - name: books
@@ -1843,7 +1845,7 @@ components:
           type: [string, 'null']
           examples: ['/library/catalog/v2/illustration/6f1d0a8e-0000-0000-0000-000000000000?size=48']
         full_text_search:
-          description: Whether the book has a full-text index. Books without one only get title suggestions.
+          description: 'Whether the book has a full-text index. Books without one are title-search only: they can be browsed and are matched by title, tags and description, but their contents are not searched.'
           type: boolean
         publisher:
           type: [string, 'null']
@@ -1875,6 +1877,10 @@ components:
           type: [string, 'null']
         word_count:
           type: [integer, 'null']
+        match:
+          description: '`title` when only the book''s title/metadata matched because it has no full-text index; absent for a full-text hit. Title matches rank after full-text hits and only appear on the first page.'
+          type: string
+          enum: [full_text, title]
     LibrarySearchResults:
       type: object
       required: [q, lang, books, total, offset, results, next_offset]
@@ -1885,7 +1891,7 @@ components:
           description: The language that was searched.
           type: string
         books:
-          description: The books that were searched.
+          description: The books that were full-text searched. Title matches may also come from books without a full-text index, which are not listed here.
           type: array
           items:
             $ref: '#/components/schemas/BookId'
@@ -2523,7 +2529,7 @@ components:
     # ---------- Ask ----------
     ToolName:
       type: string
-      enum: [search_library, read_article, search_places, search_my_docs]
+      enum: [search_library, list_library, read_article, search_places, search_my_docs]
     AskInfo:
       type: object
       required: [available, reason, model, tools, uploads, queue, max_tool_rounds, retention_days]

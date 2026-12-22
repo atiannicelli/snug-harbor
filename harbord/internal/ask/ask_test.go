@@ -270,6 +270,7 @@ type fakeLibrary struct {
 	mu        sync.Mutex
 	available bool
 	hits      []LibraryHit
+	books     []LibraryBook
 	articles  map[string]Article
 	queries   []string
 }
@@ -285,6 +286,12 @@ func (l *fakeLibrary) Search(_ context.Context, q, _ string, limit int) ([]Libra
 	defer l.mu.Unlock()
 	l.queries = append(l.queries, q)
 	return l.hits[:min(limit, len(l.hits))], nil
+}
+
+func (l *fakeLibrary) Books(context.Context) ([]LibraryBook, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.books, nil
 }
 
 func (l *fakeLibrary) Article(_ context.Context, book, path string) (Article, error) {
@@ -948,7 +955,7 @@ func TestAnswerWithTools(t *testing.T) {
 		t.Fatalf("%d chat requests", len(reqs))
 	}
 	r0 := reqs[0]
-	if got := strings.Join(toolNames(r0), ","); got != "search_library,read_article,search_places" {
+	if got := strings.Join(toolNames(r0), ","); got != "search_library,list_library,read_article,search_places" {
 		t.Errorf("tools offered: %s", got)
 	}
 	if r0.Think == nil || !*r0.Think || r0.KeepAlive != "30m0s" || r0.Options["num_ctx"] != float64(40960) || !r0.Stream {
@@ -1621,6 +1628,51 @@ func TestChatWithAModelThatHasNoTools(t *testing.T) {
 	r := f.ol.requests()[0]
 	if len(r.Tools) != 0 || !strings.Contains(r.Messages[0].Content, "aren't searching the library") {
 		t.Errorf("tools %v, prompt %q", toolNames(r), r.Messages[0].Content)
+	}
+}
+
+// list_library must let the model discover a title-search-only book (the knots guide) that full-text search
+// cannot see inside, and search_library must label such a hit as a title match rather than a searched article.
+func TestListLibraryAndTitleMatch(t *testing.T) {
+	lib := &fakeLibrary{available: true,
+		hits: []LibraryHit{{BookID: "zimgit-knots_en", BookTitle: "A Library of Knots", Title: "A Library of Knots",
+			Snippet: "Title match: this book has no full-text index.", URL: "/library/content/zimgit-knots_en/",
+			Match: "title"}},
+		books: []LibraryBook{
+			{ID: "wikipedia_en_medicine_maxi", Title: "Wikipedia Medicine", Language: "en", Category: "medical",
+				FullTextSearch: true},
+			{ID: "zimgit-knots_en", Title: "A Library of Knots", Description: "Knot-tying guides.",
+				Language: "en", Category: "survival", FullTextSearch: false},
+			{ID: "wikipedia_es_all_nopic", Title: "Wikipedia en español", Language: "es", Category: "reference",
+				FullTextSearch: true},
+		}}
+	svc := &Service{opts: Options{Library: lib, ToolTimeout: time.Second}}
+	ctx := context.Background()
+
+	if !svc.toolAvailability(ctx, "")[ToolListLibrary] {
+		t.Error("list_library not offered when the library is available")
+	}
+	res, err := svc.runTool(ctx, "", ToolListLibrary, nil, 4000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := toolText(res, nil)
+	for _, want := range []string{"zimgit-knots_en", "A Library of Knots", "title search only", "wikipedia_es_all_nopic"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("inventory missing %q:\n%s", want, text)
+		}
+	}
+	if len(res.sources) != 0 {
+		t.Errorf("inventory must not be citable sources: %+v", res.sources)
+	}
+
+	res, err = svc.runTool(ctx, "", ToolSearchLibrary, map[string]any{"query": "mountaineering knots"}, 4000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.sources) != 1 || !strings.Contains(res.summary, "title match") ||
+		!strings.Contains(res.extra[0], "Title match only") {
+		t.Errorf("title match result = %+v extra %v", res, res.extra)
 	}
 }
 

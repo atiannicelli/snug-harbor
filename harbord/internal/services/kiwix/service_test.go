@@ -116,6 +116,12 @@ func (f *fakeKiwix) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if strings.Contains(name, "knots") {
+			fmt.Fprint(w, `[
+  {"value": "Mountaineering knots", "label": "Mountaineering knots", "kind": "path", "path": "Mountaineering_knots"}
+]`)
+			return
+		}
 		fmt.Fprint(w, `[
   {"value": "Water purification", "label": "&lt;b&gt;Water&lt;/b&gt; purification", "kind": "path", "path": "Water_purification"},
   {"value": "Water/Wells and pumps", "label": "x", "kind": "path", "path": "Water/Wells and pumps"},
@@ -507,6 +513,77 @@ func TestSearch(t *testing.T) {
 		"/api/v1/library/search?q=x&offset=10001",
 	} {
 		h.check(h.get(bad), 422, nil)
+	}
+}
+
+// A book without a full-text index used to be invisible to search and Ask, even when its title was exactly
+// what was asked for: "how to tie knots in mountaineering" never found A Library of Knots. It must now come
+// back as a labelled title match, ranked after the full-text hits, and Ask must be able to discover it.
+func TestSearchTitleMatchForBookWithoutFullTextIndex(t *testing.T) {
+	h := setupSearch(t)
+	ctx := context.Background()
+	knots := h.books("stk_01JD0000000000000000000004", "zimgit-preparedness", "zimgit-knots_en_2026-10.zim",
+		newTestZIM("A Library of Knots", "zimgit-knots_en", "eng", 0xc3, false))
+	h.fake.setBooks("survival_en_all_maxi", "wiki_fr_all_maxi", "zimgit-knots_en")
+	if err := h.svc.Activate(ctx, knots); err != nil {
+		t.Fatal(err)
+	}
+	waitState(t, h.svc.Process(), supervisor.Running)
+
+	var res SearchResults
+	h.check(h.get("/api/v1/library/search?q=how+to+tie+knots+in+mountaineering&limit=5&lang=en"), 200, &res)
+	var titleHits []Hit
+	for i, hit := range res.Results {
+		if hit.Match == "title" {
+			titleHits = append(titleHits, hit)
+			if hit.BookID != "zimgit-knots_en" {
+				t.Errorf("title hit %d is from %s, want zimgit-knots_en: %+v", i, hit.BookID, hit)
+			}
+		} else if len(titleHits) > 0 {
+			t.Errorf("full-text hit %d ranked after a title match: %+v", i, res.Results)
+		}
+	}
+	if len(titleHits) == 0 || titleHits[0].Title != "A Library of Knots" ||
+		titleHits[0].URL != "/library/content/zimgit-knots_en/" {
+		t.Fatalf("no knots title match in %+v", res.Results)
+	}
+	if !slices.ContainsFunc(titleHits, func(hit Hit) bool { return hit.Title == "Mountaineering knots" }) {
+		t.Errorf("no title suggestion from inside the knots book: %+v", titleHits)
+	}
+
+	// Searching only the title-only book still finds it, with no full-text books searched.
+	h.check(h.get("/api/v1/library/search?q=knots&books=zimgit-knots_en"), 200, &res)
+	if len(res.Books) != 0 || len(res.Results) == 0 || res.Results[0].Match != "title" {
+		t.Errorf("targeted title search = %+v", res)
+	}
+
+	// Ask sees the same title match, and its inventory lists the book as title-search only.
+	lib := AskLibrary{h.svc}
+	hits, err := lib.Search(ctx, "mountaineering knots", "", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, hit := range hits {
+		if hit.BookID == "zimgit-knots_en" && hit.Match == "title" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("ask hits = %+v", hits)
+	}
+	books, err := lib.Books(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found = false
+	for _, b := range books {
+		if b.ID == "zimgit-knots_en" && b.Title == "A Library of Knots" && !b.FullTextSearch {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("ask inventory = %+v", books)
 	}
 }
 
