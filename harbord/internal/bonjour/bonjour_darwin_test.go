@@ -170,3 +170,24 @@ func TestStartInvalid(t *testing.T) {
 		t.Fatal(a.Status())
 	}
 }
+
+func TestNoServiceAliasPublishesOnlyTheName(t *testing.T) {
+	ad := lanAddr(t)
+	name := randName(t)
+	svc := "Snug Harbor " + name
+	a := New(Options{ServiceName: svc, NoService: true, LocalHostname: "not-" + name})
+	if err := a.Start(name, 49500, []Addr{ad}); err != nil {
+		t.Skipf("dns_sd unavailable: %v", err)
+	}
+	defer a.Stop()
+	st, ok := waitStatus(a, func(s Status) bool { return s.Registered })
+	if !ok || st.Name != name+".local" {
+		t.Fatalf("alias not registered: %+v", st)
+	}
+	if ips := lookup(t, name+".local"); !slices.Contains(ips, ad.IP.String()) {
+		t.Errorf("resolve %s.local = %v, want %s", name, ips, ad.IP)
+	}
+	if s := dnssd("-L", svc, serviceType, "local"); strings.Contains(s, ":49500 ") {
+		t.Errorf("the alias listed a service: %s", s)
+	}
+}

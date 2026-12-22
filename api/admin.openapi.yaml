@@ -2332,9 +2332,10 @@ components:
       description: |
         `gateway` and `search` are built into harbord. `immich` runs in Apple's container runtime, through harbord's
         containers agent. The others are supervised child processes. `kolibri`, `jellyfin`, `immich` and `open-webui`
-        arrive in Phase 2.
+        arrive in Phase 2. `adguard` (DNS with ad blocking) and `caddy` (HTTPS from a local certificate authority) are
+        supervised child processes that run only while LAN sharing is on.
       type: string
-      enum: [gateway, search, kiwix, ollama, kolibri, jellyfin, immich, open-webui]
+      enum: [gateway, search, kiwix, ollama, kolibri, jellyfin, immich, open-webui, adguard, caddy]
     ModelFit:
       description: '`fits`: up to 80% of the GPU budget; `tight`: up to 100%; `too_large`: more (blocked without override).'
       type: string

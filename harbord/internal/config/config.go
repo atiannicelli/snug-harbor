@@ -27,6 +27,14 @@ const (
 	DefaultImmichPort          = 8706
 	// DefaultPhotosPort is the LAN port the gateway serves Immich on: Immich can't run under a path prefix.
 	DefaultPhotosPort = 2283
+	// DefaultAdGuardPort is AdGuard Home's loopback web and API port.
+	DefaultAdGuardPort = 8708
+	// DefaultFrontPort is the gateway's loopback port for Caddy, which terminates HTTPS and passes the client's address.
+	DefaultFrontPort = 8709
+	// DefaultDNSPort and DefaultHTTPSPort are the LAN ports of the DNS and HTTPS servers. macOS lets any user bind
+	// low ports on all interfaces, as the gateway does on port 80.
+	DefaultDNSPort   = 53
+	DefaultHTTPSPort = 443
 
 	DevGatewayPort    = 18080
 	DevKiwixPort      = 18701
@@ -36,6 +44,10 @@ const (
 	DevJellyfinPort   = 18704
 	DevImmichPort     = 18706
 	DevPhotosPort     = 12283
+	DevAdGuardPort    = 18708
+	DevFrontPort      = 18709
+	DevDNSPort        = 15353
+	DevHTTPSPort      = 18443
 )
 
 // Version is set at build time with -ldflags "-X .../config.Version=...".
@@ -67,6 +79,10 @@ type Config struct {
 	JellyfinPort        int
 	ImmichPort          int
 	PhotosPort          int
+	AdGuardPort         int
+	FrontPort           int
+	DNSPort             int
+	HTTPSPort           int
 
 	// ContainerPath is Apple's container CLI, which runs Immich.
 	ContainerPath string
@@ -116,6 +132,10 @@ func Parse(args []string) (*Config, error) {
 	fs.IntVar(&c.JellyfinPort, "jellyfin-port", 0, "jellyfin loopback port (default 8704, dev 18704)")
 	fs.IntVar(&c.ImmichPort, "immich-port", 0, "immich server loopback port (default 8706, dev 18706)")
 	fs.IntVar(&c.PhotosPort, "photos-port", 0, "LAN port the gateway serves Immich on (default 2283, dev 12283)")
+	fs.IntVar(&c.AdGuardPort, "adguard-port", 0, "AdGuard Home loopback web port (default 8708, dev 18708)")
+	fs.IntVar(&c.FrontPort, "front-port", 0, "gateway loopback port for the HTTPS server (default 8709, dev 18709)")
+	fs.IntVar(&c.DNSPort, "dns-port", 0, "LAN port of the DNS server (default 53, dev 15353)")
+	fs.IntVar(&c.HTTPSPort, "https-port", 0, "LAN port of the HTTPS server (default 443, dev 18443)")
 	fs.StringVar(&c.ContainerPath, "container", "/usr/local/bin/container", "Apple's container CLI")
 	fs.StringVar(&c.ManifestURL, "manifest-url", "", "manifest base URL (default "+DefaultManifestURL+")")
 	fs.StringVar(&c.ManifestPublicKey, "manifest-pubkey", "", "minisign public key for the manifest (overrides the built-in key)")
@@ -165,6 +185,10 @@ func (c *Config) applyDefaults() error {
 		setInt(&c.JellyfinPort, DevJellyfinPort)
 		setInt(&c.ImmichPort, DevImmichPort)
 		setInt(&c.PhotosPort, DevPhotosPort)
+		setInt(&c.AdGuardPort, DevAdGuardPort)
+		setInt(&c.FrontPort, DevFrontPort)
+		setInt(&c.DNSPort, DevDNSPort)
+		setInt(&c.HTTPSPort, DevHTTPSPort)
 		if c.DockWait == 5*time.Minute {
 			c.DockWait = 0
 		}
@@ -187,6 +211,10 @@ func (c *Config) applyDefaults() error {
 		setInt(&c.JellyfinPort, DefaultJellyfinPort)
 		setInt(&c.ImmichPort, DefaultImmichPort)
 		setInt(&c.PhotosPort, DefaultPhotosPort)
+		setInt(&c.AdGuardPort, DefaultAdGuardPort)
+		setInt(&c.FrontPort, DefaultFrontPort)
+		setInt(&c.DNSPort, DefaultDNSPort)
+		setInt(&c.HTTPSPort, DefaultHTTPSPort)
 	}
 	if c.SocketGroup == "none" {
 		c.SocketGroup = ""
@@ -211,7 +239,7 @@ func (c *Config) applyDefaults() error {
 	if c.ContainerPath == "" {
 		c.ContainerPath = "/usr/local/bin/container"
 	}
-	for _, p := range []int{c.GatewayPort, c.GatewayFallbackPort, c.KiwixPort, c.OllamaPort, c.KolibriPort, c.KolibriZipPort, c.JellyfinPort, c.ImmichPort, c.PhotosPort} {
+	for _, p := range []int{c.GatewayPort, c.GatewayFallbackPort, c.KiwixPort, c.OllamaPort, c.KolibriPort, c.KolibriZipPort, c.JellyfinPort, c.ImmichPort, c.PhotosPort, c.AdGuardPort, c.FrontPort, c.DNSPort, c.HTTPSPort} {
 		if p <= 0 || p > 65535 {
 			return errors.New("ports must be between 1 and 65535")
 		}
@@ -241,6 +269,14 @@ func (c *Config) JellyfinAddr() string       { return c.BindHost + ":" + strconv
 func (c *Config) ImmichAddr() string         { return c.BindHost + ":" + strconv.Itoa(c.ImmichPort) }
 
 // KolibriDir holds Kolibri's home directory (SQLite databases, provisioning config and PEX cache).
+func (c *Config) AdGuardAddr() string { return c.BindHost + ":" + strconv.Itoa(c.AdGuardPort) }
+func (c *Config) FrontAddr() string   { return c.BindHost + ":" + strconv.Itoa(c.FrontPort) }
+
+// AdGuardDir holds AdGuard Home's configuration, filter lists and statistics; CaddyDir Caddy's configuration and the
+// local certificate authority's keys.
+func (c *Config) AdGuardDir() string { return filepath.Join(c.StateDir, "adguard") }
+func (c *Config) CaddyDir() string   { return filepath.Join(c.StateDir, "caddy") }
+
 func (c *Config) KolibriDir() string { return filepath.Join(c.StateDir, "kolibri") }
 
 // JellyfinDir holds Jellyfin's data and configuration; JellyfinBackupsDir its copies from before a version change.

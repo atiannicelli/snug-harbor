@@ -283,6 +283,8 @@ type rig struct {
 	clock  *fakeClock
 	gw     *fakeGW
 	adv    *fakeAdv
+	alias  *fakeAdv
+	fol    *fakeFollower
 	mon    *fakeMon
 	net    *fakeNet
 	kv     *fakeKV
@@ -340,6 +342,8 @@ func newRig(t *testing.T, kv *fakeKV) *rig {
 		clock:   &fakeClock{now: t0},
 		gw:      &fakeGW{port: 18080},
 		adv:     &fakeAdv{},
+		alias:   &fakeAdv{},
+		fol:     &fakeFollower{},
 		mon:     &fakeMon{},
 		net:     &fakeNet{ifs: []connectivity.Interface{iface("en0", "192.168.1.20", 4)}},
 		kv:      kv,
@@ -354,7 +358,7 @@ func newRig(t *testing.T, kv *fakeKV) *rig {
 	r.lanEvs = ch
 	r.m = New(Options{
 		Config: &config.Config{GatewayPort: 18080, GatewayFallbackPort: 18081}, KV: r.kv, Bus: r.bus, Alerts: r.alerts,
-		Gateway: r.gw, Bonjour: r.adv, Monitor: r.mon, Net: r.net, Clock: r.clock,
+		Gateway: r.gw, Bonjour: r.adv, Alias: r.alias, Followers: []Follower{r.fol}, Monitor: r.mon, Net: r.net, Clock: r.clock,
 		Address: func(context.Context) (string, error) { return r.addr, r.addrErr },
 		Network: r.lookup,
 		Log:     slog.New(slog.NewTextHandler(io.Discard, nil)),
@@ -1005,3 +1009,103 @@ func TestWithRealMonitor(t *testing.T) {
 		t.Fatalf("auto_share_at while sharing: %v", st.AutoShareAt)
 	}
 }
+
+type fakeFollower struct {
+	mu    sync.Mutex
+	calls []followCall
+}
+
+type followCall struct {
+	sharing bool
+	addr    netip.Addr
+}
+
+func (f *fakeFollower) Follow(sharing bool, addr netip.Addr) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, followCall{sharing, addr})
+}
+
+func (f *fakeFollower) last() followCall {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.calls) == 0 {
+		return followCall{}
+	}
+	return f.calls[len(f.calls)-1]
+}
+
+func TestFollowersRunOnlyWhileSharing(t *testing.T) {
+	r := newRig(t, nil)
+	if c := r.fol.last(); c.sharing || c.addr != netip.MustParseAddr("192.168.1.20") {
+		t.Fatalf("at start: %+v", c)
+	}
+	r.do(t, "PUT", "/v1/lan/sharing", `{"enabled":true}`)
+	if c := r.fol.last(); !c.sharing || c.addr != netip.MustParseAddr("192.168.1.20") {
+		t.Fatalf("sharing on: %+v", c)
+	}
+	if name, port, addrs, _ := r.alias.snapshot(); name != AliasName || port != 18080 || len(addrs) != 1 {
+		t.Fatalf("alias: %s %d %v", name, port, addrs)
+	}
+
+	// A new address moves the followers and the alias with the main name.
+	r.net.ifs = []connectivity.Interface{iface("en0", "192.168.1.77", 4)}
+	r.mon.push("online", t0, r.net.ifs)
+	if c := r.fol.last(); !c.sharing || c.addr != netip.MustParseAddr("192.168.1.77") {
+		t.Fatalf("after the address changed: %+v", c)
+	}
+	if _, _, addrs, _ := r.alias.snapshot(); len(addrs) != 1 || addrs[0].IP != netip.MustParseAddr("192.168.1.77") {
+		t.Fatalf("alias addresses: %v", addrs)
+	}
+
+	r.do(t, "PUT", "/v1/lan/sharing", `{"enabled":false}`)
+	if c := r.fol.last(); c.sharing {
+		t.Fatalf("sharing off: %+v", c)
+	}
+	if name, _, _, _ := r.alias.snapshot(); name != "" {
+		t.Fatal("alias still registered")
+	}
+}
+
+func TestAliasIsSkippedWhenItIsTheUsersName(t *testing.T) {
+	r := newRig(t, nil)
+	if _, err := r.m.UpdateSettings(context.Background(), Patch{BonjourName: strPtr(AliasName)}); err != nil {
+		t.Fatal(err)
+	}
+	r.do(t, "PUT", "/v1/lan/sharing", `{"enabled":true}`)
+	if name, _, _, _ := r.alias.snapshot(); name != "" {
+		t.Fatalf("alias %q duplicates the main name", name)
+	}
+	if name, _, _, _ := r.adv.snapshot(); name != AliasName {
+		t.Fatalf("main name %q", name)
+	}
+}
+
+func TestPrimaryAddress(t *testing.T) {
+	v4 := func(s string) *string { return &s }
+	ifs := []connectivity.Interface{
+		{Name: "en1", IPv4: v4("169.254.3.4")},
+		{Name: "en2", IPv4: v4("10.0.0.9")},
+		{Name: "en0", IPv4: v4("192.168.1.20")},
+		{Name: "en3"},
+	}
+	cases := []struct {
+		name    string
+		network *connectivity.Network
+		want    string
+	}{
+		{"default route wins", &connectivity.Network{Interface: "en0"}, "192.168.1.20"},
+		{"no network: first usable, link-local skipped", nil, "10.0.0.9"},
+		{"route on an interface without an address", &connectivity.Network{Interface: "en3"}, "10.0.0.9"},
+	}
+	for _, c := range cases {
+		if got := PrimaryAddress(ifs, c.network); got != netip.MustParseAddr(c.want) {
+			t.Errorf("%s: %v, want %s", c.name, got, c.want)
+		}
+	}
+	if PrimaryAddress(nil, nil).IsValid() || PrimaryAddress([]connectivity.Interface{{Name: "en0", IPv4: v4("169.254.1.1")}}, nil).IsValid() {
+		t.Error("an address where there is none")
+	}
+}
+
+func strPtr(s string) *string { return &s }

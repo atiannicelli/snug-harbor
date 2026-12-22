@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -61,6 +62,17 @@ type Advertiser interface {
 	Stop()
 	Status() bonjour.Status
 }
+
+// Follower is a service that runs while sharing is on and tracks the Mac's address: the DNS and HTTPS servers.
+// addr is invalid when the Mac has no IPv4 address. Follow is called with the manager's lock held, so it must not
+// block or call back into the manager.
+type Follower interface {
+	Follow(sharing bool, addr netip.Addr)
+}
+
+// AliasName is the second .local name of the Mac, beside Settings.BonjourName. It is skipped when the user picks it as
+// their own name.
+const AliasName = "snugharbor"
 
 // Connectivity is the part of *connectivity.Monitor the manager follows.
 type Connectivity interface {
@@ -162,6 +174,10 @@ type Options struct {
 	Gateway Gateway
 	// Bonjour defaults to a bonjour.Advertiser whose changes publish lan.state.
 	Bonjour Advertiser
+	// Alias advertises AliasName.local without a second service. Defaults to a bonjour.Advertiser with NoService.
+	Alias Advertiser
+	// Followers follow the sharing switch and the Mac's address.
+	Followers []Follower
 	// Monitor drives automatic sharing; without it sharing is manual only.
 	Monitor Connectivity
 	// Net lists the interfaces for LanState. Default connectivity.SystemNet().
@@ -214,8 +230,15 @@ func New(o Options) *Manager {
 		o.Log = slog.Default()
 	}
 	m := &Manager{settings: DefaultSettings(o.Config)}
+	customBonjour := o.Bonjour != nil
 	if o.Bonjour == nil {
 		o.Bonjour = bonjour.New(bonjour.Options{Log: o.Log, OnChange: func(bonjour.Status) { m.Publish(context.Background()) }})
+	}
+	if o.Alias == nil {
+		o.Alias = noAlias{}
+		if !customBonjour {
+			o.Alias = bonjour.New(bonjour.Options{Log: o.Log, NoService: true, ServiceName: "Snug Harbor"})
+		}
 	}
 	m.o = o
 	return m
@@ -273,6 +296,7 @@ func (m *Manager) Start(ctx context.Context) error {
 	m.conn = conn
 	m.ifsKey = ifsKey(conn.Interfaces)
 	m.evaluateLocked(ctx)
+	m.followLocked(conn.Interfaces)
 	m.mu.Unlock()
 
 	if m.o.Monitor != nil {
@@ -301,6 +325,7 @@ func (m *Manager) Stop() {
 		m.o.Monitor.SetAutoShareAt(nil)
 	}
 	m.o.Bonjour.Stop()
+	m.o.Alias.Stop()
 }
 
 // Sharing reports whether LAN sharing is on.
@@ -509,7 +534,12 @@ func (m *Manager) onConnectivity(_, cur connectivity.Status) {
 		changed = true
 		if m.sh.On {
 			m.o.Bonjour.Update(addrs(cur.Interfaces))
+			m.o.Alias.Update(addrs(cur.Interfaces))
 		}
+	}
+	if changed {
+		// The default route can move to another connection without any address changing.
+		m.followLocked(cur.Interfaces)
 	}
 	m.mu.Unlock()
 	if changed {
@@ -614,6 +644,7 @@ func (m *Manager) enableLocked(ctx context.Context, by string) error {
 	m.stopTimerLocked()
 	m.persistLocked(ctx)
 	m.advertiseLocked(m.conn.Interfaces)
+	m.followLocked(m.conn.Interfaces)
 	m.o.Log.Info("lan: sharing on", "by", by, "port", m.o.Gateway.Port())
 	if by == ByAuto && m.settings.ShareMode == ModeOutage && m.o.Alerts != nil {
 		name := bonjour.Host(m.settings.BonjourName)
@@ -636,8 +667,10 @@ func (m *Manager) disableLocked(ctx context.Context, why string) error {
 		return fmt.Errorf("lan: sharing couldn't stop: %w", err)
 	}
 	m.o.Bonjour.Stop()
+	m.o.Alias.Stop()
 	m.sh = sharing{}
 	m.persistLocked(ctx)
+	m.followLocked(m.conn.Interfaces)
 	m.o.Log.Info("lan: sharing off", "why", why)
 	if m.o.Alerts != nil {
 		m.o.Alerts.Resolve(ctx, alerts.SharingAutoEnabled, model.Subject{})
@@ -652,6 +685,59 @@ func (m *Manager) advertiseLocked(ifs []connectivity.Interface) {
 	if err := m.o.Bonjour.Start(m.settings.BonjourName, m.o.Gateway.Port(), addrs(ifs)); err != nil {
 		m.o.Log.Warn("lan: bonjour", "name", m.settings.BonjourName, "err", err)
 	}
+	if m.settings.BonjourName == AliasName {
+		m.o.Alias.Stop()
+	} else if err := m.o.Alias.Start(AliasName, m.o.Gateway.Port(), addrs(ifs)); err != nil {
+		m.o.Log.Warn("lan: bonjour alias", "name", AliasName, "err", err)
+	}
+}
+
+// followLocked tells the followers whether sharing is on and which address is the Mac's.
+func (m *Manager) followLocked(ifs []connectivity.Interface) {
+	if len(m.o.Followers) == 0 {
+		return
+	}
+	if ifs == nil {
+		// The connectivity monitor hasn't reported yet, as just after start.
+		ifs, _ = m.o.Net.Interfaces(context.Background())
+	}
+	var net *connectivity.Network
+	if m.network != nil {
+		n := *m.network
+		net = &n
+	}
+	addr := PrimaryAddress(ifs, net)
+	for _, f := range m.o.Followers {
+		f.Follow(m.sh.On, addr)
+	}
+}
+
+// PrimaryAddress is the IPv4 address the router knows the Mac by: the address of the connection on the default
+// route, or else of the first connection with a usable address. It is invalid when there is none.
+func PrimaryAddress(ifs []connectivity.Interface, network *connectivity.Network) netip.Addr {
+	usable := func(i connectivity.Interface) netip.Addr {
+		if i.IPv4 == nil {
+			return netip.Addr{}
+		}
+		a, err := netip.ParseAddr(*i.IPv4)
+		if err != nil || !a.Is4() || a.IsLoopback() || a.IsUnspecified() || a.IsLinkLocalUnicast() {
+			return netip.Addr{}
+		}
+		return a
+	}
+	if network != nil {
+		for _, i := range ifs {
+			if i.Name == network.Interface && usable(i).IsValid() {
+				return usable(i)
+			}
+		}
+	}
+	for _, i := range ifs {
+		if a := usable(i); a.IsValid() {
+			return a
+		}
+	}
+	return netip.Addr{}
 }
 
 func (m *Manager) persistLocked(ctx context.Context) {
@@ -729,3 +815,12 @@ func ifsKey(ifs []connectivity.Interface) string {
 	}
 	return b.String()
 }
+
+// noAlias is the alias advertiser when the caller supplied its own Bonjour, so tests never register a name with the
+// system.
+type noAlias struct{}
+
+func (noAlias) Start(string, int, []bonjour.Addr) error { return nil }
+func (noAlias) Update([]bonjour.Addr)                   {}
+func (noAlias) Stop()                                   {}
+func (noAlias) Status() bonjour.Status                  { return bonjour.Status{} }

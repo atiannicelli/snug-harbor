@@ -28,6 +28,9 @@ type Addr struct {
 type Options struct {
 	// ServiceName is the _http._tcp instance name. Default "Snug Harbor".
 	ServiceName string
+	// NoService publishes only the host's address records, without the _http._tcp service. A second Advertiser with
+	// it gives the Mac another .local name without listing the service twice.
+	NoService bool
 	// MaxSuffix is the last name tried after conflicts (name-2 … name-MaxSuffix). Default 9.
 	MaxSuffix int
 	// LocalHostname is the Mac's own LocalHostName. When the requested name matches it, mDNSResponder already

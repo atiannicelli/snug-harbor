@@ -26,6 +26,7 @@ import (
 	"github.com/atiannicelli/snug-harbor/harbord/internal/services/jellyfin"
 	"github.com/atiannicelli/snug-harbor/harbord/internal/services/kiwix"
 	"github.com/atiannicelli/snug-harbor/harbord/internal/services/kolibri"
+	"github.com/atiannicelli/snug-harbor/harbord/internal/services/localnet"
 	"github.com/atiannicelli/snug-harbor/harbord/internal/services/maps"
 	"github.com/atiannicelli/snug-harbor/harbord/internal/services/ollama"
 	"github.com/atiannicelli/snug-harbor/harbord/internal/store"
@@ -53,6 +54,8 @@ func (d *Daemon) openStores(ctx context.Context) error {
 	})
 	d.ollama = ollama.New(ollama.Options{Config: d.cfg, Supervisor: d.sup, ModelsDir: d.vols.ModelsDir,
 		Log: d.log.With("component", "ollama")})
+	d.adguard = localnet.NewAdGuard(localnet.AdGuardOptions{Config: d.cfg, Supervisor: d.sup, Log: d.log.With("component", "adguard")})
+	d.caddy = localnet.NewCaddy(localnet.CaddyOptions{Config: d.cfg, Supervisor: d.sup, Log: d.log.With("component", "caddy")})
 	d.index = search.NewIndex(d.log.With("component", "search"))
 	d.sup.SetBuiltin(supervisor.Builtin{
 		Info: supervisor.Info{ID: "search", Title: "Search", Phase: "mvp", Path: "/api/v1/search"},
@@ -136,6 +139,8 @@ func (d *Daemon) openStores(ctx context.Context) error {
 			kolibri.ServiceID:  d.kolibri,
 			"runtime":          runtimeService{kolibri: d.kolibri},
 			ollama.ServiceID:   d.ollama,
+			localnet.AdGuardID: d.adguard,
+			localnet.CaddyID:   d.caddy,
 			search.ServiceID:   search.NewService(d.index),
 			maps.ServiceID:     d.maps,
 			jellyfin.ServiceID: d.media,

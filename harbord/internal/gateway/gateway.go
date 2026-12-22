@@ -55,6 +55,11 @@ type Options struct {
 	Apps map[string]App
 	// PortApps are web apps served on ports of their own, such as Immich. See PortApp.
 	PortApps []PortApp
+	// FrontAddr is a loopback host:port for the HTTPS server to proxy to; see startFront. Empty means no HTTPS.
+	FrontAddr string
+	// Trust serves /trust/, where devices download the local certificate authority's root certificate. Nil means
+	// the route answers 404.
+	Trust http.Handler
 	// SPA is the portal's static files. By default, web.FS().
 	SPA fs.FS
 	// LANWritable lists more path prefixes LAN clients may send POST, PUT, PATCH and DELETE to, besides
@@ -81,6 +86,7 @@ type Gateway struct {
 	wantLAN  bool
 	cur      *listeners
 	ports    map[int]*portServer
+	front    *http.Server
 	// lanOn admits LAN connections. It's the effective sharing state.
 	lanOn atomic.Bool
 	// forceShared tests the single wildcard listener used when the loopback address can't bind a low port.
@@ -167,6 +173,7 @@ func (g *Gateway) Start(ctx context.Context) error {
 	g.lanOn.Store(g.wantLAN)
 	g.serve(ls)
 	g.startPorts()
+	g.startFront()
 	context.AfterFunc(ctx, func() { _ = g.Close() })
 	return nil
 }
@@ -183,6 +190,7 @@ func (g *Gateway) Close() error {
 	err := g.cur.srv.Close()
 	g.cur = nil
 	g.closePorts()
+	g.closeFront()
 	g.dropLANConns()
 	return err
 }
