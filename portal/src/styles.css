@@ -1863,3 +1863,52 @@ a.tile:hover {
 .section-note {
   margin: 10px 0 0;
 }
+
+/* Secure connection page */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 12px 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.state-ok {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--text);
+}
+
+.platform + .platform {
+  margin-top: 12px;
+}
+
+.platform summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 24px;
+}
+
+.steps {
+  margin: 12px 0 4px;
+  padding-left: 1.4em;
+}
+
+.steps li + li {
+  margin-top: 8px;
+}

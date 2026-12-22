@@ -36,6 +36,7 @@ import {
   RELEASE,
   sections,
   status,
+  trustInfo,
   ulid,
   type MockState,
   type StoredDocument,
@@ -48,7 +49,7 @@ type Res = ServerResponse;
 
 const API = '/api/v1';
 
-export const defaultState = (): MockState => ({ connectivity: 'offline', askAvailable: true, uploadsAllowed: true, mediaAvailable: true, photosReason: null, seaworthy: 'passed' });
+export const defaultState = (): MockState => ({ connectivity: 'offline', askAvailable: true, uploadsAllowed: true, mediaAvailable: true, photosReason: null, trust: 'ready', seaworthy: 'passed' });
 
 class HttpProblem extends Error {
   constructor(
@@ -853,6 +854,7 @@ export function createMockApi(): MockApi {
       });
     }
     if (p === '/sources') return json(res, { sources: SOURCES });
+    if (p === '/trust') return json(res, trustInfo(state.trust));
     if (p === '/media') {
       if (!state.mediaAvailable) {
         throw new HttpProblem(503, 'section_unavailable', 'Media is not available right now', { section: 'media', reason: 'service_down' });

@@ -22,6 +22,29 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/trust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the trust page needs to install the HTTPS certificate
+         * @description Snug Harbor serves HTTPS from its own certificate authority, so a device shows a warning until it trusts that
+         *     authority's root certificate. The trust page offers the download and the steps for iPhone, Mac, Android and
+         *     Windows. `ready` is false until the HTTPS server has started once and made its certificate. The two files in
+         *     `downloads` are public and carry no key.
+         */
+        get: operations["getTrust"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sections": {
         parameters: {
             query?: never;
@@ -855,6 +878,45 @@ export type components = {
             section?: components["schemas"]["SectionId"];
             /** @description For `section_unavailable`, and for `uploads_disabled` (`disabled` or `no_embedding_model`). */
             reason?: string;
+        };
+        Trust: {
+            /** @description The certificate exists and can be downloaded. */
+            ready: boolean;
+            /**
+             * @description Why it isn't ready. `not_installed`: the HTTPS server isn't stowed. `starting`: it hasn't made its
+             *     certificate yet, which takes a few seconds after sharing turns on.
+             * @enum {string|null}
+             */
+            reason: "not_installed" | "starting" | null;
+            /**
+             * @description The address to open once the certificate is installed.
+             * @example https://snugharbor.home.arpa/
+             */
+            https_url: string;
+            https_running: boolean;
+            names: string[];
+            certificate: components["schemas"]["TrustCertificate"] | null;
+            downloads: {
+                /**
+                 * @description The root certificate as a PEM `.crt` file, for Mac, Windows, Android and Linux.
+                 * @example /trust/snug-harbor-root.crt
+                 */
+                certificate: string;
+                /**
+                 * @description The same certificate as an Apple configuration profile, for iPhone, iPad and Mac.
+                 * @example /trust/snug-harbor.mobileconfig
+                 */
+                profile: string;
+            };
+        };
+        TrustCertificate: {
+            /** @description SHA-256 of the certificate as upper-case hex pairs separated by colons, to compare on the device. */
+            fingerprint_sha256: string;
+            subject: string;
+            /** Format: date-time */
+            not_before: string;
+            /** Format: date-time */
+            not_after: string;
         };
         Status: {
             /** @constant */
@@ -1991,6 +2053,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    getTrust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trust page data */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trust"];
                 };
             };
         };

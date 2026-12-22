@@ -31,8 +31,10 @@ and [`api/portal.openapi.yaml`](../api/portal.openapi.yaml), and the catalog for
    checked again before every scheduled resupply.
 4. **Native and quiet.** Native macOS processes only, no Docker. One daemon supervises everything and runs before
    anyone logs in.
-5. **One door to the network.** Every helper listens on `127.0.0.1`. The gateway is the only process that listens on
-   the LAN, and only while sharing is on.
+5. **Few doors to the network, all supervised.** Every helper listens on `127.0.0.1`. The only processes that listen on
+   the LAN are the gateway, which serves every page and file, and the two network servers harbord supervises for names
+   and HTTPS: AdGuard Home (DNS) and Caddy (HTTPS). All of them listen only while sharing is on, and Caddy reaches the
+   rest of Snug Harbor only through the gateway.
 6. **From the publisher.** Content is downloaded from its publisher and verified. Snug Harbor never re-hosts it.
 
 ## Overview
@@ -128,6 +130,8 @@ on the stores. Helpers bind to `127.0.0.1` on fixed ports:
 | Kolibri | 8703 | Phase 2 |
 | Jellyfin | 8704 | Phase 2, base URL `/media`, served on the LAN at `/media` through the gateway |
 | Open WebUI | 8705 | Phase 2, add-on |
+| AdGuard Home web and API | 8708 | Loopback only; DNS itself is on LAN port 53 while sharing is on |
+| Gateway front (Caddy's upstream) | 8709 | Loopback only; every request is treated as a LAN request. Caddy listens on LAN port 443 while sharing is on |
 | Immich server | 8706 | Phase 3. Served on the LAN at port `2283` through the gateway. Its Postgres, Valkey and machine learning stay inside their containers |
 
 A non-default port keeps Snug Harbor's Ollama separate from any Ollama the user runs. `--nodatealiases` also serves each
@@ -725,10 +729,49 @@ device already uses the name, it tries `harbor-2.local` up to `harbor-9.local` a
 and the menu bar show the IP address and a QR code for devices that can't resolve `.local` names (some Android
 versions).
 
-**Plain HTTP.** The gateway serves plain `http://`, because there is no certificate a LAN device would trust for
-`harbor.local` or a bare IP address. Browsers share location only with pages served over HTTPS (or from `localhost`),
-so phones and laptops on the LAN won't share theirs with the portal. The map's **Find me** button therefore falls back
-to long-pressing the map to mark where you are, and nearest-place searches start from that point.
+**Local DNS and ad blocking.** AdGuard Home, a stowed runtime (`adguard-home`), is the house's DNS server while sharing is
+on. harbord writes its config (`<state>/adguard/AdGuardHome.yaml`) and restarts it when the Mac's address or version
+changes. It listens on port 53 on every interface, answers only private-range clients and has no rate limit, because a
+router may forward every device's query from one address. It resolves `snugharbor.home.arpa` (the `.home.arpa` domain
+reserved for home networks, RFC 8375), `snugharbor.local` and `harbor.local` to the Mac's address with DNS rewrites, so
+those names work for devices that don't do mDNS, such as many Android phones and TVs. Everything else is forwarded to
+public resolvers, and the ad-blocking list is cached on disk. With the internet unplugged the local names still resolve,
+and recent answers are served from the cache. Its web page and API stay on `127.0.0.1:8708`. Query history keeps 24 hours,
+and client lookups (WHOIS, reverse DNS) that would send LAN addresses to the internet are off.
+
+The user sets the router once: reserve the Mac's address, give the router the Mac as its first DNS server and a public
+server as its second (see [server-setup.md](server-setup.md#6-give-the-mac-a-fixed-address-you)). The second server is a
+fallback only if the router treats it as one, and many don't, so some ads get through when both answer. Because the
+router doesn't need the Mac to be up for the rest of the house's internet, the house stays online with the Mac off.
+
+**Bonjour names.** A second advertiser publishes `snugharbor.local` beside `harbor.local`, with address records only
+(no second `_http._tcp` entry). If the user names the Mac `snugharbor`, the alias is skipped.
+
+**HTTPS.** Caddy, a stowed runtime (`caddy-local-https`), terminates TLS on port 443 while sharing is on. It makes a
+local certificate authority the first time it starts, keeps the keys in `<state>/caddy/storage` (owned by `_harbor`,
+mode 0700) and issues certificates for `snugharbor.home.arpa`, `snugharbor.local`, `harbor.local` and the Mac's address.
+It never touches port 80 (the gateway owns it) and never installs its root in the keychain. Devices trust it only after
+the user installs the root certificate from the trust page.
+
+Caddy proxies to a *front* listener of the gateway on `127.0.0.1:8709`. The gateway never trusts forwarding headers on
+its own ports, because a loopback peer there is the Mac itself and gets full access. Caddy also connects from loopback,
+so the front listener is a separate door with different rules: every request on it is a LAN request, whose client is the
+last `X-Forwarded-For` address Caddy added, or an unknown non-loopback address if that is missing, malformed or
+loopback. HTTPS therefore gets the same read-only LAN rules as plain HTTP, and the same-origin check expects `https`
+origins on it.
+
+The **trust page** (`/#/trust`, linked from Sources and from the Sharing page in the app) is served on plain HTTP so it
+works before anything is trusted. It offers the root certificate as a PEM `.crt` (`/trust/snug-harbor-root.crt`) and as an
+Apple profile (`/trust/snug-harbor.mobileconfig`, with identifiers derived from the certificate so reinstalling replaces
+it), shows the fingerprint, and gives the steps for iPhone, Mac, Android and Windows. Only the public certificate is
+served. The root has no name constraints: whoever holds the keys on the Mac could vouch for any site to a device that
+trusts it. The keys should not be copied.
+
+**Plain HTTP.** The gateway still serves plain `http://` on port 80, for devices that haven't installed the certificate,
+for the Jellyfin and Immich apps, and for the Mac itself. Browsers share location only with pages served over HTTPS (or
+from `localhost`), so a device that hasn't installed the certificate won't share its location with the portal. The map's
+**Find me** button then falls back to long-pressing the map to mark where you are, and nearest-place searches start from
+that point. On a device that has, `https://snugharbor.home.arpa` shares it.
 
 **Connectivity monitor.** Every 60 seconds it checks:
 

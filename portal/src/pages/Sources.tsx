@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { Empty, ErrorView, Loading } from '../components/States';
 import { CATEGORY_ORDER, categoryTitle, formatBytes, formatDate, FRESHNESS_TITLES } from '../lib/format';
 import { useAsync, useDocumentTitle } from '../lib/hooks';
-import { appLink } from '../router';
+import { appLink, href } from '../router';
 
 const FRESHNESS_BADGE: Record<Freshness, string> = {
   fresh: 'badge badge-ok',
@@ -131,6 +131,10 @@ export function Sources(_: PageProps) {
             third-party notices
           </a>
           .
+        </p>
+        <p class="small">
+          To open Snug Harbor over HTTPS with no browser warning, <a href={href('/trust')}>install its certificate</a> on
+          each device.
         </p>
       </div>
       {body}

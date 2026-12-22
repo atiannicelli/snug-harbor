@@ -465,6 +465,8 @@ export interface MockState {
   uploadsAllowed: boolean;
   mediaAvailable: boolean;
   photosReason: Section['reason'];
+  /** Whether the HTTPS certificate can be downloaded: ready, still being made, or the HTTPS server isn't stowed. */
+  trust: 'ready' | 'starting' | 'not_installed';
   /** Which offline-check result `/status` reports. */
   seaworthy: 'passed' | 'warned' | 'failed' | 'failed_no_detail' | 'never';
 }
@@ -790,4 +792,24 @@ export function minimalPdf(title: string): Uint8Array {
   for (const o of offsets) out += `${String(o).padStart(10, '0')} 00000 n \n`;
   out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return new TextEncoder().encode(out);
+}
+
+export function trustInfo(kind: MockState['trust']) {
+  const ready = kind === 'ready';
+  return {
+    ready,
+    reason: ready ? null : kind,
+    https_url: 'https://snugharbor.home.arpa/',
+    https_running: ready,
+    names: ['snugharbor.home.arpa', 'snugharbor.local', 'harbor.local'],
+    certificate: ready
+      ? {
+          fingerprint_sha256: '6B:1E:0A:44:C2:9D:57:F3:AA:10:38:E5:7C:92:0D:B4:61:2F:8E:D7:43:19:B0:5A:C6:E1:72:3D:94:08:AF:55',
+          subject: 'Caddy Local Authority - 2026 ECC Root',
+          not_before: '2026-12-22T09:00:00Z',
+          not_after: '2036-10-30T09:00:00Z',
+        }
+      : null,
+    downloads: { certificate: '/trust/snug-harbor-root.crt', profile: '/trust/snug-harbor.mobileconfig' },
+  };
 }
