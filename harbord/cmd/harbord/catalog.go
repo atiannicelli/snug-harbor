@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -99,32 +100,7 @@ func catalogCmd(args []string) int {
 		if fs.Parse(args[1:]) != nil {
 			return 2
 		}
-		pub, priv, err := minisign.GenerateKey(nil)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			return 1
-		}
-		enc, err := minisign.EncryptKey(os.Getenv("MINISIGN_PASSWORD"), priv)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			return 1
-		}
-		// MarshalText gives the usual minisign layout: a comment line, then the key.
-		pt, err := pub.MarshalText()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			return 1
-		}
-		if err := os.WriteFile(*out+".key", enc, 0o600); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			return 1
-		}
-		if err := os.WriteFile(*out+".pub", append(bytes.TrimRight(pt, "\n"), '\n'), 0o644); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			return 1
-		}
-		fmt.Println(pub.String())
-		return 0
+		return catalogKeygen(*out, minisign.GenerateKey, minisign.EncryptKey)
 	case "verify":
 		flags := flag.NewFlagSet("catalog verify", flag.ContinueOnError)
 		dir := flags.String("dir", "dist/catalog", "directory with catalog.json, regions.json and their .minisig files")
@@ -153,4 +129,40 @@ func catalogCmd(args []string) int {
 	}
 	fmt.Fprintln(os.Stderr, "unknown catalog command", args[0])
 	return 2
+}
+
+// catalogKeygen writes <out>.key (encrypted with MINISIGN_PASSWORD) and <out>.pub.
+// generate/encrypt are minisign.GenerateKey/EncryptKey in production; tests
+// substitute cheaper ones because GenerateKey now makes post-quantum SLH-DSA
+// keys and EncryptKey runs scrypt at libsodium's sensitive limits — together
+// ~43s under -race for what is mostly a file-format check.
+func catalogKeygen(out string,
+	generate func(io.Reader) (minisign.PublicKey, minisign.PrivateKey, error),
+	encrypt func(string, minisign.PrivateKey) ([]byte, error)) int {
+	pub, priv, err := generate(nil)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	enc, err := encrypt(os.Getenv("MINISIGN_PASSWORD"), priv)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	// MarshalText gives the usual minisign layout: a comment line, then the key.
+	pt, err := pub.MarshalText()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	if err := os.WriteFile(out+".key", enc, 0o600); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	if err := os.WriteFile(out+".pub", append(bytes.TrimRight(pt, "\n"), '\n'), 0o644); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	fmt.Println(pub.String())
+	return 0
 }
