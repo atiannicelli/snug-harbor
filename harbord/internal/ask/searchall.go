@@ -29,6 +29,12 @@ func (s *Service) searchAll(ctx context.Context, sessionID string, args map[stri
 	if q == "" {
 		return toolResult{}, errors.New("query is required")
 	}
+	// The model writes "knots for mountaineering book", and every part of the search does worse for the words that
+	// aren't the subject: "book" pulls in pages with Book in their title, and "looking" matches nothing. Search for
+	// the subject. Keep the model's own words when nothing is left of them.
+	if k := keywords(q); k != "" {
+		q = k
+	}
 	limit := argInt(args, "limit", 5, 1, 10)
 	few := min(limit, 3)
 	book := argString(args, "book")
@@ -153,6 +159,11 @@ func (s *Service) searchLessons(ctx context.Context, q string, limit int) (toolR
 	}
 	var res toolResult
 	for _, h := range hits {
+		// Kolibri's search is loose: for "knots mountaineering" it returns picture books that mention mountains.
+		// A lesson is only worth pointing at if its title, description or place in the course has the subject.
+		if !mentions(q, h.Title, h.Description, strings.Join(h.Path, " ")) {
+			continue
+		}
 		c := Citation{Kind: "lesson", Title: h.Title, URL: h.URL, Snippet: strPtr(trimText(h.Description, 300)),
 			SourceTitle: strPtr(h.Channel)}
 		where := h.Channel
@@ -205,9 +216,11 @@ func (s *Service) withSearch(ctx context.Context, sessionID, question string, in
 // folds plurals, for matching titles; here the words go to full-text search as they are.
 var fillerWords = func() map[string]bool {
 	m := map[string]bool{}
-	for _, w := range strings.Fields(`a about all am an and any are as at be been but by can could did do does for from
-		get got had has have how i if in into is it its me my of on or our please show some tell than that the their
-		them then there these they this to us was we were what when where which who why will with would you your`) {
+	for _, w := range strings.Fields(`a about all am an and any anything are as at be been but by can could did do does for from
+		get got had has have how i if in into is it its me my of on or our please show some something tell than that the
+		their them then there these they this to us was we were what when where which who why will with would you your
+		look looking looked find finding found need needs want wants searching interested recommend suggest give
+		article articles book books guide guides info information resource resources`) {
 		m[w] = true
 	}
 	return m
@@ -224,4 +237,46 @@ func keywords(q string) string {
 		}
 	}
 	return strings.Join(out, " ")
+}
+
+// mentions reports whether the texts have at least half of the keywords of a query, allowing a longer word to start
+// with a short one ("mountain" is in "mountaineering") and a plural to match its singular.
+func mentions(query string, texts ...string) bool {
+	words := strings.Fields(keywords(query))
+	if len(words) == 0 {
+		return true
+	}
+	have := map[string]bool{}
+	for _, t := range texts {
+		for _, w := range strings.FieldsFunc(strings.ToLower(t), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+			have[singular(w)] = true
+		}
+	}
+	matched := 0
+	for _, w := range words {
+		w = singular(w)
+		if have[w] {
+			matched++
+			continue
+		}
+		if len(w) >= 4 {
+			for h := range have {
+				if strings.HasPrefix(h, w) {
+					matched++
+					break
+				}
+			}
+		}
+	}
+	return matched >= (len(words)+1)/2
+}
+
+func singular(w string) string {
+	switch {
+	case len(w) > 4 && strings.HasSuffix(w, "ies"):
+		return w[:len(w)-3] + "y"
+	case len(w) > 3 && strings.HasSuffix(w, "s") && !strings.HasSuffix(w, "ss") && !strings.HasSuffix(w, "us"):
+		return w[:len(w)-1]
+	}
+	return w
 }

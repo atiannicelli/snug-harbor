@@ -530,6 +530,19 @@ func (s *Service) Search(ctx context.Context, q SearchQuery) (*SearchResults, er
 // maxTitleHits bounds how many title/metadata matches Search merges after the full-text hits on the first page.
 const maxTitleHits = 3
 
+// thinBookArticles is how few pages a book can have before searching inside it is pointless. The guides built from
+// a single PDF (a library of knots, a water treatment manual) have a full-text index and one page, so the index
+// holds nothing and a search finds nothing in them, whatever the book is about. Real libraries have no book
+// between this and dozens of pages, so the line doesn't need to be precise.
+const thinBookArticles = 2
+
+// searchableInside reports whether a search can find anything inside the book: it needs a full-text index and more
+// than a couple of pages. A book that fails this can only be found by what it is called and what it says it is.
+func (v view) searchableInside() bool {
+	i := v.b.info
+	return i.FullText && (i.ArticleCount == 0 || i.ArticleCount > thinBookArticles)
+}
+
 var searchStopwords = map[string]bool{
 	"a": true, "an": true, "the": true, "how": true, "to": true, "of": true, "in": true, "on": true,
 	"for": true, "and": true, "or": true, "what": true, "is": true, "are": true, "do": true, "does": true,
@@ -584,7 +597,7 @@ func (s *Service) titleMatches(ctx context.Context, targets, all []view, query s
 	}
 	var cands []titleCandidate
 	for _, v := range targets {
-		if v.b.info.FullText {
+		if v.searchableInside() {
 			continue
 		}
 		bk := v.book()
@@ -649,9 +662,14 @@ func (s *Service) titleMatches(ctx context.Context, targets, all []view, query s
 	if len(cands) > maxTitleHits {
 		cands = cands[:maxTitleHits]
 	}
-	const note = "Title match: this book has no full-text index, so only its title and description were searched. Open it to browse the contents."
+	const noIndex = "Title match: this book has no full-text index, so only its title and description were searched. Open it to browse the contents."
+	const onePage = "Title match: this book is a single document that can't be searched inside, so only its title and description were searched. Open it to read it."
 	var hits []Hit
 	for _, c := range cands {
+		note := noIndex
+		if c.v.b.info.FullText {
+			note = onePage
+		}
 		snippet := note
 		if d := strings.TrimSpace(c.v.b.info.Description); d != "" {
 			snippet = d + " (" + note + ")"
@@ -673,8 +691,12 @@ func (s *Service) titleMatches(ctx context.Context, targets, all []view, query s
 			if sg.Kind != "article" {
 				continue
 			}
+			n := noIndex
+			if c.v.b.info.FullText {
+				n = onePage
+			}
 			hits = append(hits, Hit{BookID: sg.BookID, BookTitle: c.title, Title: sg.Title, URL: sg.URL,
-				Snippet: note, Match: "title"})
+				Snippet: n, Match: "title"})
 		}
 	}
 	return hits

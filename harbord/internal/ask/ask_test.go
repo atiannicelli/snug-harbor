@@ -2060,7 +2060,7 @@ func TestListLibraryAlsoSearches(t *testing.T) {
 	sid := f.newSession(t, "client-a")
 	f.ol.push(
 		reply{calls: []ollamaapi.ToolCall{call(ToolListLibrary, map[string]any{})}},
-		reply{content: []string{"Yes: Biology 2e [3]."}},
+		reply{content: []string{"Yes: Biology 2e [2]."}}, // the fractions lesson doesn't mention biology, so it is left out
 	)
 	_, evs := f.ask(t, sid, "client-a", `{"content":"Do you have a biology textbook?"}`)
 	msg := doneMessage(t, evs[len(evs)-1])
@@ -2084,5 +2084,114 @@ func TestListLibraryAlsoSearches(t *testing.T) {
 		if !strings.Contains(last, w) {
 			t.Errorf("the model wasn't told %q:\n%s", w, last)
 		}
+	}
+}
+
+func TestKeywordsDropTheWordsAroundTheSubject(t *testing.T) {
+	for in, want := range map[string]string{
+		"I am looking for a knots for mountaineering book":     "knots mountaineering",
+		"do you have any articles on knots and mountaineering": "knots mountaineering",
+		"find me a guide to water purification":                "water purification",
+		"book":                                                 "",
+	} {
+		if got := keywords(in); got != want {
+			t.Errorf("keywords(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestMentions(t *testing.T) {
+	cases := []struct {
+		query string
+		texts []string
+		want  bool
+	}{
+		{"knots mountaineering", []string{"Weather book", "A picture book about the weather"}, false},
+		{"knots mountaineering", []string{"Knot tying basics", ""}, true},    // plural and singular
+		{"mountain knots", []string{"Mountaineering skills", "ropes"}, true}, // a longer word starts with a short one
+		{"knots mountaineering", []string{"Mountaineering skills"}, true},    // half of the words is enough
+		{"biology textbook", []string{"Intro to fractions", "What a fraction is."}, false},
+		{"", []string{"anything"}, true}, // nothing to check
+	}
+	for _, c := range cases {
+		if got := mentions(c.query, c.texts...); got != c.want {
+			t.Errorf("mentions(%q, %q) = %v, want %v", c.query, c.texts, got, c.want)
+		}
+	}
+}
+
+// Every part of the search gets the subject of the question, not the words around it.
+func TestSearchQueriesTheSubjectOnly(t *testing.T) {
+	f, finder, learn := searchEverywhereFixture(t)
+	sid := f.newSession(t, "client-a")
+	f.ol.push(
+		reply{calls: []ollamaapi.ToolCall{call(ToolSearch, map[string]any{"query": "knots for mountaineering book"})}},
+		reply{content: []string{"ok"}},
+	)
+	f.ask(t, sid, "client-a", `{"content":"I am looking for a knots for mountaineering book"}`)
+	f.lib.mu.Lock()
+	libQueries := append([]string{}, f.lib.queries...)
+	f.lib.mu.Unlock()
+	if len(libQueries) != 1 || libQueries[0] != "knots mountaineering" {
+		t.Errorf("library queried with %q", libQueries)
+	}
+	if len(learn.queries) != 1 || learn.queries[0] != "knots mountaineering" {
+		t.Errorf("courses queried with %q", learn.queries)
+	}
+	for _, q := range finder.queries {
+		if q != "knots mountaineering" {
+			t.Errorf("files and collections queried with %q", q)
+		}
+	}
+}
+
+// Kolibri's search is loose. A lesson is only offered if it has something to do with the question.
+func TestUnrelatedLessonsAreLeftOut(t *testing.T) {
+	f, _, learn := searchEverywhereFixture(t)
+	learn.hits = []LearnHit{
+		{Title: "Weather book", Description: "A picture story.", Kind: "document", Channel: "African Storybook Library", URL: "/learn/en/learn/#/topics/c/w"},
+		{Title: "Knot tying basics", Description: "Tie a bowline.", Kind: "video", Channel: "Scouting", URL: "/learn/en/learn/#/topics/c/k"},
+	}
+	sid := f.newSession(t, "client-a")
+	f.ol.push(
+		reply{calls: []ollamaapi.ToolCall{call(ToolSearch, map[string]any{"query": "knots mountaineering"})}},
+		reply{content: []string{"A lesson [2] [3] [4]."}},
+	)
+	_, evs := f.ask(t, sid, "client-a", `{"content":"knots?"}`)
+	var lessons []string
+	for _, e := range evs {
+		if e.typ == "citation" {
+			if c := e.data["citation"].(map[string]any); c["kind"] == "lesson" {
+				lessons = append(lessons, c["title"].(string))
+			}
+		}
+	}
+	if len(lessons) != 1 || lessons[0] != "Knot tying basics" {
+		t.Errorf("lessons offered: %v", lessons)
+	}
+}
+
+// A guide that matched by title is the best answer to "a knots book", so it comes before the articles that only
+// mention knots, even though the library puts it last.
+func TestAWholeBookMatchedByTitleComesFirst(t *testing.T) {
+	f := newFixture(t, nil)
+	f.lib.mu.Lock()
+	f.lib.hits = []LibraryHit{
+		{BookID: "wikibooks_en_all_maxi", BookTitle: "Wikibooks", Path: "Knots/Bend_knots", Title: "Knots/Bend knots", Snippet: "A bend joins two ropes."},
+		{BookID: "outdoors_en", BookTitle: "The Great Outdoors Q&A", Path: "q/1", Title: "What knot do guides use?", Snippet: "A figure eight."},
+		{BookID: "zimgit-knots_en", BookTitle: "A Library of Knots", Title: "A Library of Knots", Path: "", Match: "title",
+			URL: "/library/content/zimgit-knots_en/", Snippet: "Illustrated resources on all types of knots."},
+	}
+	f.lib.mu.Unlock()
+	sid := f.newSession(t, "client-a")
+	f.ol.push(
+		reply{calls: []ollamaapi.ToolCall{call(ToolSearch, map[string]any{"query": "knots"})}},
+		reply{content: []string{"The book [1], and articles [2] [3]."}},
+	)
+	_, evs := f.ask(t, sid, "client-a", `{"content":"a knots book"}`)
+	msg := doneMessage(t, evs[len(evs)-1])
+	if len(msg.Citations) != 3 || msg.Citations[0].Title != "A Library of Knots" ||
+		msg.Citations[0].URL != "/library/content/zimgit-knots_en/" {
+		t.Errorf("citations: %+v", msg.Citations)
 	}
 }

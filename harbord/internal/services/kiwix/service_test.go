@@ -780,3 +780,67 @@ func TestKiwixServeFallsBackWhenSigningFails(t *testing.T) {
 		t.Error("a failed signing left a copy behind")
 	}
 }
+
+// Six of the preparedness guides are a single PDF in a ZIM: the book has a full-text index and one page, so the
+// index holds nothing and a search inside it never finds anything. Without a title match those books can't be
+// found at all, however exactly a question names them.
+func TestSearchTitleMatchForSingleDocumentBook(t *testing.T) {
+	h := setupSearch(t)
+	ctx := context.Background()
+	zim := newTestZIM("A Library of Knots", "zimgit-knots_en", "eng", 0xc3, true) // has a full-text index...
+	for i := range zim.entries {
+		switch e := &zim.entries[i]; {
+		case e.ns == 'M' && e.path == "Counter":
+			e.data = []byte("text/html=1;application/pdf=1")
+		case e.ns == 'X' && e.path == "listing/titleOrdered/v1":
+			e.data = make([]byte, 4) // ...and one page: the article count is this listing's length / 4
+		}
+	}
+	knots := h.books("stk_01JD0000000000000000000004", "zimgit-preparedness", "zimgit-knots_en_2026-10.zim", zim)
+	h.fake.setBooks("survival_en_all_maxi", "wiki_fr_all_maxi", "zimgit-knots_en")
+	if err := h.svc.Activate(ctx, knots); err != nil {
+		t.Fatal(err)
+	}
+	waitState(t, h.svc.Process(), supervisor.Running)
+
+	var res SearchResults
+	h.check(h.get("/api/v1/library/search?q=knots+for+mountaineering&limit=5&lang=en"), 200, &res)
+	var book *Hit
+	for i, hit := range res.Results {
+		if hit.Match == "title" && hit.BookID == "zimgit-knots_en" && hit.URL == "/library/content/zimgit-knots_en/" {
+			book = &res.Results[i]
+		}
+	}
+	if book == nil {
+		t.Fatalf("a one-page book with a full-text index should still be found by its title: %+v", res.Results)
+	}
+	if !strings.Contains(book.Snippet, "single document") || strings.Contains(book.Snippet, "no full-text index") {
+		t.Errorf("the note should say why, accurately: %q", book.Snippet)
+	}
+
+	// An ordinary book with a full-text index is searched inside, not matched by title.
+	h.check(h.get("/api/v1/library/search?q=survival&limit=5&lang=en"), 200, &res)
+	for _, hit := range res.Results {
+		if hit.Match == "title" && hit.BookID == "survival_en_all_maxi" {
+			t.Errorf("a book that can be searched inside got a title match: %+v", hit)
+		}
+	}
+
+	// Ask's inventory says what is true: the guide can't be searched inside, a normal book can.
+	books, err := AskLibrary{h.svc}.Books(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range books {
+		switch b.ID {
+		case "zimgit-knots_en":
+			if b.FullTextSearch {
+				t.Errorf("a one-page book is listed as searchable inside: %+v", b)
+			}
+		case "survival_en_all_maxi":
+			if !b.FullTextSearch {
+				t.Errorf("an ordinary book lost its full-text flag: %+v", b)
+			}
+		}
+	}
+}
