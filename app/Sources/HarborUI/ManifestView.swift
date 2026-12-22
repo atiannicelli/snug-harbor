@@ -362,20 +362,14 @@ struct SupplySliderRow: View {
 
     private var cardView: some View {
         HStack(spacing: 12) {
-            if canSlide {
-                Image(systemName: "line.3.horizontal")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .help("Drag left or right")
-            }
-
-            Image(systemName: Format.categorySymbol(item.category))
-                .font(.title2)
-                .frame(width: 26)
-                .foregroundStyle(categoryColor(item.category))
-
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
+                    // The icon sits on the title line, at the left edge of everything below it. A fixed width keeps
+                    // the titles of different cards starting in the same place.
+                    Image(systemName: Format.categorySymbol(item.category))
+                        .font(.title3)
+                        .frame(width: 24, alignment: .leading)
+                        .foregroundStyle(categoryColor(item.category))
                     Text(item.title).font(.headline)
                     statusBadge
                 }
@@ -403,7 +397,12 @@ struct SupplySliderRow: View {
 
             Spacer(minLength: 8)
 
+            // One column, top to bottom: the entry menu, the size (or the variant picker), then the action.
             VStack(alignment: .trailing, spacing: 6) {
+                if !stowedEntries.isEmpty {
+                    StoreEntryMenu(env: env, item: item, entries: stowedEntries, onEditSchedule: onEditSchedule)
+                }
+
                 if !manifest.isStowed(item) && item.status.available {
                     Picker("Variant", selection: Binding(get: { chosenVariant }, set: { choose($0) })) {
                         ForEach(item.variants) { v in
@@ -420,10 +419,6 @@ struct SupplySliderRow: View {
                 }
 
                 if canSlide {
-                    HStack(spacing: 8) {
-                    if !stowedEntries.isEmpty {
-                        StoreEntryMenu(env: env, item: item, entries: stowedEntries, onEditSchedule: onEditSchedule)
-                    }
                     Button {
                         if onRight {
                             withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
@@ -441,9 +436,6 @@ struct SupplySliderRow: View {
                     }
                     .controlSize(.small)
                     .tint(onRight ? (isPendingAdd ? .secondary : .orange) : .accentColor)
-                    }
-                } else if !stowedEntries.isEmpty {
-                    StoreEntryMenu(env: env, item: item, entries: stowedEntries, onEditSchedule: onEditSchedule)
                 }
             }
         }
