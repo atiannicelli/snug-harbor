@@ -94,7 +94,7 @@ binds `127.0.0.1:80` all the time, and `0.0.0.0:80` while LAN sharing is on. Bot
 
    ```sh
    sudo -u _harbor_spike ./bin/harbord --dev --state-dir /Users/Shared/SnugHarborSpike/state \
-     --stores /Users/Shared/SnugHarborSpike/stores --local-manifest ../manifest --gateway-port 80
+     --stores /Users/Shared/SnugHarborSpike/stores --local-manifest ../catalog --gateway-port 80
    ```
 
 3. Check the loopback listener: `curl -sI http://127.0.0.1/` returns `200`.

@@ -71,16 +71,16 @@ curl --unix-socket "$STATE/run/admin.sock" http://harbor/v1/system
 
 Every helper binds to 127.0.0.1. The gateway is the only listener that can face the LAN, and only while LAN sharing is on.
 
-## Manifest tools
+## Catalog tools
 
 ```sh
-harbord manifest keygen --out key            # minisign key pair: key.key and key.pub
-harbord manifest build --src ../manifest --out bin/manifest [--key key.key] [--regions ../catalog/regions.json]
-harbord manifest verify --dir bin/manifest --pubkey RW...
-harbord manifest regions [--geometry=false] [--release 2026-11-18.0] [--out ../catalog/regions.json] [--print-release]
+harbord catalog keygen --out key            # minisign key pair: key.key and key.pub
+harbord catalog build --src ../catalog --out bin/catalog [--key key.key] [--regions ../catalog/regions.json]
+harbord catalog verify --dir bin/catalog --pubkey RW...
+harbord catalog regions [--geometry=false] [--release 2026-11-18.0] [--out ../catalog/regions.json] [--print-release]
 ```
 
-`build` reads `items/*.yaml` and `kits/*.yaml`, writes `catalog.json` (plus a checked copy of `--regions`), and signs each with a `.minisig`. Schema validation is `scripts/validate_manifest.py` (see `docs/manifest.md`). `verify` takes the bare `RW…` public key line.
+`build` reads `items/*.yaml` and `kits/*.yaml`, writes `catalog.json` (plus a checked copy of `--regions`), and signs each with a `.minisig`. Schema validation is `scripts/validate_catalog.py` (see [docs/catalog.md](../docs/catalog.md)). `verify` takes the bare `RW…` public key line.
 
 `regions` (or `make regions`) builds `catalog/regions.json` from the Overture divisions of the latest release in the STAC manifest. It lists the countries and dependencies (listed as `country`) and their first-level regions, with English and local names, admin level, parent and bounding box. Boxes that cross the antimeridian have west > east. With `--geometry` (the default) each entry also gets a simplified polygon (`--tolerance`, 0.01° by default) that regional extracts clip to; this reads every `division_area` geometry, about 4.6 GB for 2026-11-18.0, and needs the DuckDB spatial extension. `--geometry=false` reads only the attribute columns (a few minutes), and extracts then use the box. The committed file is the box-only build; `.github/workflows/regions.yml` publishes the polygon build to GitHub Pages for each new release. `--print-release` only prints the release that would be used. The builder doesn't estimate extract sizes; stow plan estimates them from the PMTiles directory at stow plan time.
 
@@ -88,7 +88,7 @@ harbord manifest regions [--geometry=false] [--release 2026-11-18.0] [--out ../c
 
 | Package | Role |
 |---|---|
-| `cmd/harbord` | CLI entry point and manifest tools. |
+| `cmd/harbord` | CLI entry point and catalog tools. |
 | `internal/daemon` | Wires the components together and runs them. |
 | `internal/config`, `store`, `settings`, `events`, `alerts` | Configuration, SQLite state, settings, the event bus and alerts. |
 | `internal/manifest`, `manifestsvc` | Manifest loading, signature checks, sync and custom cargo. |
