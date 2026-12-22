@@ -36,7 +36,7 @@ Survivor Library, US Army publications, Ready.gov and Appropedia; iFixit and Sta
 Khan Academy, PhET, LibreTexts and OpenStax; Project Gutenberg; offline maps and place search from [Overture
 Maps](https://overturemaps.org/); and Ollama models such as Qwen3, Llama 3.2 and gpt-oss. Later phases add Kolibri,
 DailyMed, USDA FoodData Central, Standard Ebooks, Meshtastic firmware, Argos Translate, terrain and more. See the
-[manifest](docs/manifest.md).
+[catalog](docs/catalog.md).
 
 ## Documentation
 
@@ -44,7 +44,7 @@ DailyMed, USDA FoodData Central, Standard Ebooks, Meshtastic firmware, Argos Tra
 |---|---|
 | [Product](docs/product.md) | The pitch, who it's for, the core loop, loadouts, phases and non-goals |
 | [Architecture](docs/architecture.md) | Components, the resupply pipeline, storage stow plan, maps, AI, networking, recovery and security |
-| [Manifest](docs/manifest.md) | How supplies are described, validated, signed and added, and the seed manifest |
+| [Catalog](docs/catalog.md) | How supplies are described, validated, signed and added, and the seed catalog |
 | [Server setup](docs/server-setup.md) | Preparing a dedicated Mac to run unattended and recover from power cuts |
 | [Admin API](api/admin.openapi.yaml) | OpenAPI contract between `harbord` and the menu-bar app (Unix socket) |
 | [Portal API](api/portal.openapi.yaml) | OpenAPI contract between `harbord` and the LAN web portal |
@@ -59,9 +59,9 @@ DailyMed, USDA FoodData Central, Standard Ebooks, Meshtastic firmware, Argos Tra
 | [`app/`](app/README.md) | The SwiftUI menu-bar app, the root helper and a mock admin API |
 | [`packaging/`](packaging/README.md) | Bundling, signing, the DMG, Sparkle, Homebrew and the signed manifest on GitHub Pages |
 | [`api/`](api/README.md) | OpenAPI contracts for the admin and portal APIs |
-| [`catalog/`](docs/manifest.md) | The content manifest: schemas, `items/*.yaml`, `loadouts/*.yaml`, `regions.json` and the manifest public key |
-| [`docs/`](#documentation) | Product, architecture, manifest and server-setup documents |
-| `scripts/` | `validate_manifest.py` and `generate_notices.py` |
+| [`catalog/`](docs/catalog.md) | The content catalog: schemas, `items/*.yaml`, `kits/*.yaml`, `regions.json` and the catalog public key |
+| [`docs/`](#documentation) | Product, architecture, catalog and server-setup documents |
+| `scripts/` | `validate_catalog.py` and `generate_notices.py` |
 | [`Makefile`](Makefile) | Builds everything into a DMG; see [packaging/README.md](packaging/README.md) |
 | [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt) | Licences of the software Snug Harbor ships |
 | `.github/workflows/` | CI for each part, the release, the regions build and the notices check |
@@ -90,9 +90,9 @@ variables and releasing.
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for how to build and test, how to propose a manifest
-item and how to sign off your commits. The manifest is the easiest place to start: each source is one YAML file in
-`catalog/items/`, checked with `uv run scripts/validate_manifest.py`. Everyone taking part follows the
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for how to build and test, how to propose a catalog
+item and how to sign off your commits. The catalog is the easiest place to start: each source is one YAML file in
+`catalog/items/`, checked with `uv run scripts/validate_catalog.py`. Everyone taking part follows the
 [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Security

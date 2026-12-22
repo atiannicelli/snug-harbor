@@ -3,7 +3,7 @@
 This document describes how Snug Harbor is built: the processes, where data lives, how items are stowed and resupplied,
 how storage is planned, how maps, search and the AI work, how sharing on the local network works, and how the Mac
 recovers on its own after a power cut. The API contracts are in [`api/admin.openapi.yaml`](../api/admin.openapi.yaml)
-and [`api/portal.openapi.yaml`](../api/portal.openapi.yaml), and the manifest format is in [manifest.md](manifest.md).
+and [`api/portal.openapi.yaml`](../api/portal.openapi.yaml), and the catalog format is in [catalog.md](catalog.md).
 
 - [Principles](#principles)
 - [Overview](#overview)
@@ -366,7 +366,7 @@ flowchart LR
   AI --> ST
 ```
 
-For each item in the stow plan, the resolver (see [manifest.md](manifest.md#size-resolvers-and-stow plan)) returns the
+For each item in the stow plan, the resolver (see [catalog.md](catalog.md#size-resolvers-and-pre-flight)) returns the
 download size `d`, labelled exact or estimate. The manifest's ratios turn it into:
 
 - **stored** = `d × stored_ratio + overhead_bytes`
@@ -676,7 +676,7 @@ Routes:
 | `/maps/data/{store_id}/{file}.pmtiles` | Map tiles from the stores, with Range support |
 | `/maps/assets/*` | Fonts and sprites |
 | `/files/*` | Stowed files such as OpenStax PDFs, firmware and installers |
-| `/files/{store_id}/source/*` | Source code stowed with a GPL, LGPL or AGPL item of any kind, such as `kiwix-serve` (see [Source code for copyleft items](manifest.md#source-code-for-copyleft-items)) |
+| `/files/{store_id}/source/*` | Source code stowed with a GPL, LGPL or AGPL item of any kind, such as `kiwix-serve` (see [Source code for copyleft items](catalog.md#source-code-for-copyleft-items)) |
 | `/media/*` | Jellyfin, an app route (Phase 2) |
 | `/learn/*`, `/tools/*` | Kolibri and static tools (Phase 2) |
 
@@ -879,4 +879,4 @@ stay in the Mac app.
 | Search index size | Estimated at 2.1 GB for Massachusetts with addresses. Measure the real database |
 | `harbor.local` with mDNSResponder | Confirm `DNSServiceRegisterRecord` from a daemon, and name conflicts |
 | Apple `container` starting before login | Proven with a role account on a Mac already booted; the cold-boot test on the server Mac is in [spikes.md](../harbord/docs/spikes.md#4-immich-on-apple-container-before-login). Fallback: Photos waits for the admin's login, and the checklist suggests automatic login |
-| Licences under review | See [manifest.md](manifest.md#licences-and-attribution) |
+| Licences under review | See [catalog.md](catalog.md#licences-and-attribution) |

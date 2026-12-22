@@ -67,7 +67,7 @@ func yamlToJSON(b []byte) ([]byte, error) {
 	return json.Marshal(v)
 }
 
-// LoadDir builds a manifest from a repository catalog/ directory (supplies/*.yaml and loadouts/*.yaml). The version is the
+// LoadDir builds a manifest from a repository catalog/ directory (items/*.yaml and kits/*.yaml). The version is the
 // newest file modification time.
 func LoadDir(dir string) (File, error) {
 	f := File{SchemaVersion: 1, Supplies: []Supply{}, Loadouts: []Loadout{}}

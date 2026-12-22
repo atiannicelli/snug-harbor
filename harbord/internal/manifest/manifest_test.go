@@ -15,7 +15,7 @@ import (
 
 func repoManifest(t *testing.T) string {
 	dir, _ := filepath.Abs("../../../catalog")
-	if _, err := os.Stat(filepath.Join(dir, "supplies")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "items")); err != nil {
 		t.Skip("repository manifest not found")
 	}
 	return dir
@@ -70,11 +70,15 @@ func TestMergePatch(t *testing.T) {
 }
 
 func TestSyncVerifiesSignatureAndVersion(t *testing.T) {
-	pub, priv, err := minisign.GenerateKey(nil)
+	// EdDSA keys: the production catalog key is Ed25519, and GenerateKey now
+	// makes post-quantum SLH-DSA keys that cost ~15s under -race. The real
+	// SLH-DSA keygen path is covered by the gated test in cmd/harbord
+	// (HARBOR_SLOW_TESTS=1, run nightly).
+	pub, priv, err := minisign.GenerateEdDSAKey(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, otherPriv, _ := minisign.GenerateKey(nil)
+	_, otherPriv, _ := minisign.GenerateEdDSAKey(nil)
 	mk := func(version string) []byte {
 		f := File{SchemaVersion: 1, Version: version, BuiltAt: time.Now().UTC(), Supplies: []Supply{{ID: "a", Title: version}}, Loadouts: []Loadout{}}
 		b, _ := json.Marshal(f)

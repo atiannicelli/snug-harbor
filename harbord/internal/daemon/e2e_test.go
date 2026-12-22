@@ -114,7 +114,7 @@ storage:
 	if err := os.MkdirAll(filepath.Join(dir, "items"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(dir, "loadouts"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "kits"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "items", "e2e-water.yaml"), []byte(item), 0o644); err != nil {

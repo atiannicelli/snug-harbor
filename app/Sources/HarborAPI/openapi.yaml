@@ -3340,7 +3340,7 @@ components:
         bbox:
           $ref: '#/components/schemas/BBox'
     Region:
-      description: A region parameter value. See docs/manifest.md.
+      description: A region parameter value. See docs/catalog.md.
       type: object
       required:
       - name

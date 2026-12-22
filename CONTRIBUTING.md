@@ -30,9 +30,9 @@ Run the tests for every part you change; CI runs all of them on each pull reques
 
 ## Proposing a supply
 
-The manifest is the easiest place to start. To suggest a source without writing YAML, open a
-[manifest source issue](https://github.com/atiannicelli/snug-harbor/issues/new?template=manifest_source.yml). To add it
-yourself, follow [Adding or changing an item](docs/manifest.md#adding-or-changing-an-item) in docs/manifest.md. Each
+The catalog is the easiest place to start. To suggest a source without writing YAML, open a
+[catalog source issue](https://github.com/atiannicelli/snug-harbor/issues/new?template=catalog_source.yml). To add it
+yourself, follow [Adding or changing an item](docs/catalog.md#adding-or-changing-an-item) in docs/catalog.md. Each
 item is one file in `catalog/items/` and must have:
 
 - **A source from the original publisher** or its official mirror: `homepage`, `publisher` and the adapter's `source`
@@ -47,7 +47,7 @@ item is one file in `catalog/items/` and must have:
 Check it from the repository root before you open the pull request:
 
 ```sh
-uv run scripts/validate_manifest.py
+uv run scripts/validate_catalog.py
 ```
 
 In the pull request, say where the item comes from and how you checked its licence and size.
