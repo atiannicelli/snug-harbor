@@ -505,12 +505,15 @@ func rules(mode string, tools []ollamaapi.Tool) string {
 			"- Don't search for greetings, opinions, writing, editing, brainstorming, maths, code, translation, or " +
 			"follow-ups you can answer from the conversation.\n" +
 			"- If you answer a health, safety or factual question from memory instead of searching, say so in one short " +
-			"sentence, for example \"I didn't look this up in the library\", and offer to check it.\n" +
+			"sentence, for example \"I didn't look this up in the library\", and offer to check it. Say this only when " +
+			"you didn't search: if you did search, never say that you didn't.\n" +
 			"- Every source in a tool result has a number like [1]. Cite facts taken from a source with its number in " +
 			"square brackets, for example [1] or [2][3]. Only use numbers that appear in tool results, and never put " +
 			"numbers on things you say from your own knowledge.\n" +
-			"- If you searched and the tools had nothing useful, say so plainly instead of guessing. You may then offer " +
-			"what you know, marked as not from the library.\n")
+			"- Base your answer on what the search found and cite it, so the user can open the sources and read more. If " +
+			"the pages you found only partly answer the question, say what they cover and cite them. If the search found " +
+			"nothing useful, say so plainly instead of guessing. You may then offer what you know, marked as not from the " +
+			"library.\n")
 		writeTools(&b, tools)
 	}
 	return strings.TrimSpace(b.String())
@@ -560,12 +563,15 @@ func (s *Service) orchestrate(r *run) error {
 	}
 	msgs := append([]ollamaapi.Message{{Role: "system", Content: systemPrompt(st, s.promptTemplate(), mode, tools, s.now())}}, r.history...)
 	msgs = append(msgs, ollamaapi.Message{Role: "user", Content: r.req.content})
+	// A model that can think always does, so its reasoning arrives in its own field and never ends up in the
+	// answer. Asking such a model not to think doesn't work for every model: some (such as qwen3:4b) then write their
+	// reasoning into the answer. The request's `think` only decides whether the reasoning is sent on to the browser.
 	var think *bool
 	if r.model.has("thinking") {
-		t := r.req.think
+		t := true
 		think = &t
 	}
-	showThinking := think != nil && *think
+	showThinking := think != nil && r.req.think
 	calls := 0
 	for round := 1; ; round++ {
 		useTools := len(tools) > 0 && round <= st.MaxToolRounds
@@ -581,9 +587,12 @@ func (s *Service) orchestrate(r *run) error {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			if t := c.Message.Thinking; t != "" && showThinking {
+			if t := c.Message.Thinking; t != "" {
+				// Kept either way: the model gets its own reasoning back in the next round of tool calls.
 				thinking.WriteString(t)
-				r.think(t)
+				if showThinking {
+					r.think(t)
+				}
 			}
 			if t := c.Message.Content; t != "" {
 				if sep {

@@ -309,6 +309,9 @@ async function generate(s: SessionRecord, answer: Answer, user: Message, content
         emit(answer, { type: 'thinking', message_id: m.id, text: piece });
         await sleep(delay / 2);
       }
+    } else if (slow) {
+      // A real model reasons before it writes even when the reasoning isn't streamed, so there is a pause.
+      await sleep(1500);
     }
     let round = 1;
     for (const tool of stowPlan.tools) {

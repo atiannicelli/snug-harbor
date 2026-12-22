@@ -32,6 +32,7 @@ test('streams an answer with thinking, tool calls and citations', async ({ page 
   await expect(page.getByRole('heading', { level: 2, name: 'Ask or chat' })).toBeVisible();
   await expectAccessible(page);
 
+  await page.getByLabel('Show reasoning').check();
   await page.getByRole('textbox', { name: 'Your question' }).fill('Someone is very cold and shivering. Is it hypothermia?');
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(page).toHaveURL(/#\/ask\?session=ses_/);
@@ -138,6 +139,30 @@ test('turning the library off answers from memory and remembers the choice', asy
 
   await page.reload();
   await expect(page.getByLabel('Library')).toHaveValue('off');
+});
+
+test('keeps the reasoning out of sight by default, and remembers when it is shown', async ({ page }) => {
+  await page.goto('/#/ask');
+  const toggle = page.getByLabel('Show reasoning');
+  await expect(toggle).not.toBeChecked();
+
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Hi there');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  const answer = page.locator('article.message-assistant').last();
+  await expect(answer).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 });
+  await expect(answer).toContainText('Hello!');
+  await expect(answer.locator('details.thinking')).toHaveCount(0);
+
+  await toggle.check();
+  await page.reload();
+  await expect(page.getByLabel('Show reasoning')).toBeChecked();
+});
+
+test('says it is working while the model reasons out of sight', async ({ page }) => {
+  await page.goto('/#/ask');
+  await page.getByRole('textbox', { name: 'Your question' }).fill('hello, answer slow');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(page.locator('article.message-assistant').last().getByText('Working on it…')).toBeVisible();
 });
 
 test('explains when Ask is not stowed', async ({ page }) => {
