@@ -61,6 +61,7 @@ info:
     | `job_already_running` | 409 | The store entry already has a queued or running job (`job_id` is set) |
     | `job_finished` | 409 | The job has already ended |
     | `dock_not_prepared` | 409 | `harbor-helper` has not prepared the dock yet |
+    | `dock_not_writable` | 409 | macOS won't let harbord write to the dock; usually Full Disk Access was lost after an app update |
     | `dock_in_use` | 409 | The dock still holds store entries or running jobs |
     | `dock_offline` | 409 | The dock is not mounted |
     | `cargo_in_use` | 409 | A custom cargo is still stowed |
@@ -2618,7 +2619,7 @@ components:
           type: array
           items:
             type: string
-            enum: [unsupported_filesystem, ownership_disabled, not_prepared, readonly, low_space, slow]
+            enum: [unsupported_filesystem, ownership_disabled, not_prepared, not_writable, readonly, low_space, slow]
     DockPatch:
       type: object
       properties:

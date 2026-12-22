@@ -38,9 +38,10 @@ info:
     \ |\n| `stow_plan_blocked` | 409 | The stow plan doesn't fit and `override` was not set |\n| `stow_plan_stale` | 410 |\
     \ The store list or free space changed; create or refresh the stow plan |\n| `job_already_running` | 409 | The store entry\
     \ already has a queued or running job (`job_id` is set) |\n| `job_finished` | 409 | The job has already ended |\n| `dock_not_prepared`\
-    \ | 409 | `harbor-helper` has not prepared the dock yet |\n| `dock_in_use` | 409 | The dock still holds store entries\
-    \ or running jobs |\n| `dock_offline` | 409 | The dock is not mounted |\n| `cargo_in_use` | 409 | A custom cargo is still\
-    \ stowed |\n| `service_not_controllable` | 409 | The service can't be stopped or started this way |\n| `seaworthy_running`\
+    \ | 409 | `harbor-helper` has not prepared the dock yet |\n| `dock_not_writable` | 409 | macOS won't let harbord write\
+    \ to the dock; usually Full Disk Access was lost after an app update |\n| `dock_in_use` | 409 | The dock still holds store\
+    \ entries or running jobs |\n| `dock_offline` | 409 | The dock is not mounted |\n| `cargo_in_use` | 409 | A custom cargo\
+    \ is still stowed |\n| `service_not_controllable` | 409 | The service can't be stopped or started this way |\n| `seaworthy_running`\
     \ | 409 | A seaworthiness run is already in progress (`run_id` is set) |\n| `seaworthy_not_waiting` | 409 | The offline\
     \ drill isn't waiting for the user to confirm a step |\n| `seaworthy_finished` | 409 | The seaworthiness run has already\
     \ ended |\n| `embedding_model_missing` | 409 | Documents need a stowed embedding model |\n| `network_unknown` | 409 |\
@@ -2892,6 +2893,7 @@ components:
             - unsupported_filesystem
             - ownership_disabled
             - not_prepared
+            - not_writable
             - readonly
             - low_space
             - slow
