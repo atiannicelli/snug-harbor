@@ -42,7 +42,7 @@ test('streams an answer with thinking, tool calls and citations', async ({ page 
   await expect(page.locator('.composer-note')).toContainText('Not medical advice.');
   await expect(answer.locator('details').first()).toContainText(/Thinking|Thought/);
   await answer.getByText(/Looked things up/).click();
-  await expect(answer.getByText(/Searched the library/).first()).toBeVisible();
+  await expect(answer.getByText(/Searched everything/).first()).toBeVisible();
   const sources = answer.getByRole('list', { name: 'Sources' });
   await expect(sources).toBeVisible();
   const library = sources.getByRole('link').filter({ hasText: /Hypothermia/ }).first();
@@ -163,6 +163,19 @@ test('says it is working while the model reasons out of sight', async ({ page })
   await page.getByRole('textbox', { name: 'Your question' }).fill('hello, answer slow');
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(page.locator('article.message-assistant').last().getByText('Working on it…')).toBeVisible();
+});
+
+test('links lessons, files and collections, not only library pages', async ({ page }) => {
+  await page.goto('/#/ask');
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Do you have a biology textbook or a fractions lesson?');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  const answer = page.locator('article.message-assistant').last();
+  await expect(answer).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 });
+  const sources = answer.getByRole('list', { name: 'Sources' });
+  await expect(sources.getByRole('link', { name: 'Intro to fractions' })).toHaveAttribute('href', /\/learn\/en\/learn\/#\/topics\/c\//);
+  await expect(sources.getByRole('link', { name: 'Biology 2e' })).toHaveAttribute('href', /\/files\/stk_[A-Z0-9]+\/biology-2e\.pdf$/);
+  await expect(sources.getByRole('link', { name: 'OpenStax textbooks' })).toHaveAttribute('href', /#\/files\?stores=/);
+  await expect(sources.getByText('Khan Academy (English - US curriculum)')).toBeVisible();
 });
 
 test('explains when Ask is not stowed', async ({ page }) => {

@@ -114,6 +114,9 @@ type Options struct {
 	// Tool backends. A tool is offered only when its backend is set and has content.
 	Library LibrarySearcher
 	Places  PlaceSearcher
+	// Learn and Finder add courses, collections and files to the search tool. Either may be nil.
+	Learn  LearnSearcher
+	Finder Finder
 	// Docs defaults to Documents.
 	Docs DocSearcher
 	// Documents serves the session document routes and is cleaned up with sessions. May be nil.

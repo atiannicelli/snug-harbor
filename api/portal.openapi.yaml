@@ -2528,8 +2528,12 @@ components:
 
     # ---------- Ask ----------
     ToolName:
+      description: |
+        `search` looks everywhere at once: library articles, files, course lessons, collections and the person's
+        documents. It replaced `search_library` and `search_my_docs`, which are no longer offered to the model but
+        still appear in older messages and are accepted in a request's `tools`, where either means `search`.
       type: string
-      enum: [search_library, list_library, read_article, search_places, search_my_docs]
+      enum: [search, search_library, list_library, read_article, search_places, search_my_docs]
     AskInfo:
       type: object
       required: [available, reason, model, tools, uploads, queue, max_tool_rounds, retention_days]
@@ -2762,7 +2766,7 @@ components:
           minimum: 1
         kind:
           type: string
-          enum: [library, place, address, document]
+          enum: [library, place, address, document, source, file, lesson]
         title:
           type: string
         url:
@@ -2774,6 +2778,10 @@ components:
             - `place`: the portal map route `/#/maps?place=<place_id>`.
             - `address`: the portal map route `/#/maps?lat=<lat>&lon=<lon>&zoom=<zoom>&label=<address>`.
             - `document`: the document's content URL, with `#page=N` for PDFs.
+            - `source`: a stowed collection, as the portal route that shows it, for example `/#/files?stores=<store_id>`.
+            - `file`: a stowed file, `/files/{store_id}/{path}`, which the browser opens or downloads.
+            - `lesson`: a course lesson or topic in Kolibri, `/learn/en/learn/#/topics/c/<id>` for a lesson and
+              `/learn/en/learn/#/topics/t/<id>` for a topic.
 
             Route values are URL-encoded. See [Portal deep links](README.md#portal-deep-links).
           type: string
@@ -2781,7 +2789,9 @@ components:
         snippet:
           type: [string, 'null']
         source_title:
-          description: The book's title, the place's category or the document's file name.
+          description: |
+            The book's title, the place's category, the document's file name, the course channel of a lesson, the
+            collection a file is in, or what a collection is.
           type: [string, 'null']
         book_id:
           oneOf:

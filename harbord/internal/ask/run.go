@@ -560,6 +560,21 @@ func writeTools(b *strings.Builder, tools []ollamaapi.Tool) {
 	for _, t := range tools {
 		b.WriteString("- " + t.Function.Name + ": " + t.Function.Description + "\n")
 	}
+	if offers(tools, ToolSearch) && offers(tools, ToolListLibrary) {
+		// A small model reads "do you have a biology textbook?" as a request for a list of books, and the list
+		// holds only the library's own books, so the textbook (a file) is never found.
+		b.WriteString("\nTo find out whether there is something on a topic (an article, a textbook, a lesson, a guide), " +
+			"use search. list_library only lists the library's own books.\n")
+	}
+}
+
+func offers(tools []ollamaapi.Tool, name string) bool {
+	for _, t := range tools {
+		if t.Function.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 // orchestrate runs the chat loop: up to MaxToolRounds rounds of tool calls, then a final answer.
@@ -676,6 +691,12 @@ func (s *Service) orchestrate(r *run) error {
 			}
 			if ctx.Err() != nil {
 				return ctx.Err()
+			}
+			if err == nil && name == ToolListLibrary {
+				res = s.withSearch(ctx, r.sessionID, r.req.content, res)
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
 			}
 			tc.DurationMs = durationMs(time.Since(t0))
 			var text string

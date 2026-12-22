@@ -705,7 +705,8 @@ func TestInfoAndModelChoice(t *testing.T) {
 	for _, tl := range info.Tools {
 		avail[tl.Name] = tl.Available
 	}
-	if !avail[ToolSearchLibrary] || !avail[ToolReadArticle] || !avail[ToolSearchPlaces] || avail[ToolSearchMyDocs] {
+	if !avail[ToolSearch] || !avail[ToolListLibrary] || !avail[ToolReadArticle] || !avail[ToolSearchPlaces] ||
+		avail[ToolSearchLibrary] || avail[ToolSearchMyDocs] {
 		t.Errorf("tools: %v", avail)
 	}
 	if info.Uploads.Allowed || *info.Uploads.Reason != "disabled" || info.Uploads.MaxBytes != 25_000_000 ||
@@ -929,7 +930,7 @@ func TestAnswerWithTools(t *testing.T) {
 	f := newFixture(t, nil)
 	sid := f.newSession(t, "client-a")
 	f.ol.push(
-		reply{calls: []ollamaapi.ToolCall{call(ToolSearchLibrary, map[string]any{"query": "burn first aid"})}},
+		reply{calls: []ollamaapi.ToolCall{call(ToolSearch, map[string]any{"query": "burn first aid"})}},
 		reply{calls: []ollamaapi.ToolCall{call(ToolReadArticle, map[string]any{"book": "wikipedia_en_medicine_maxi", "path": "A/Burn"}),
 			call("browse_web", map[string]any{"url": "https://example.com"})}},
 		reply{content: []string{"Cool the burn under running water ", "for 20 minutes [1]."}},
@@ -961,7 +962,7 @@ func TestAnswerWithTools(t *testing.T) {
 		t.Fatalf("%d chat requests", len(reqs))
 	}
 	r0 := reqs[0]
-	if got := strings.Join(toolNames(r0), ","); got != "search_library,list_library,read_article,search_places" {
+	if got := strings.Join(toolNames(r0), ","); got != "search,list_library,read_article,search_places" {
 		t.Errorf("tools offered: %s", got)
 	}
 	if r0.Think == nil || !*r0.Think || r0.KeepAlive != "30m0s" || r0.Options["num_ctx"] != float64(40960) || !r0.Stream {
@@ -1399,8 +1400,11 @@ func TestSessionDocuments(t *testing.T) {
 	resp, b = f.do(t, http.MethodGet, docs+"/"+docID+"/content", "", "client-b")
 	wantStatus(t, resp, b, http.StatusNotFound, "not_found")
 
+	f.lib.mu.Lock()
+	f.lib.available = false // so the search tool looks only in the documents
+	f.lib.mu.Unlock()
 	f.ol.push(
-		reply{calls: []ollamaapi.ToolCall{call(ToolSearchMyDocs, map[string]any{"query": "boil water"})}},
+		reply{calls: []ollamaapi.ToolCall{call(ToolSearch, map[string]any{"query": "boil water"})}},
 		reply{content: []string{"Boil it for one minute [1]."}},
 	)
 	_, evs := f.ask(t, sid, "client-a", `{"content":"How long do I boil water?"}`)
@@ -1412,8 +1416,8 @@ func TestSessionDocuments(t *testing.T) {
 		!strings.HasPrefix(c["url"].(string), docs+"/"+docID+"/content") {
 		t.Errorf("document citation: %s", evs[3].raw)
 	}
-	if got := strings.Join(toolNames(f.ol.requests()[0]), ","); !strings.Contains(got, ToolSearchMyDocs) {
-		t.Errorf("search_my_docs not offered: %s", got)
+	if !offered(f.ol.requests()[0], ToolSearch) {
+		t.Errorf("search not offered with documents in the session: %v", toolNames(f.ol.requests()[0]))
 	}
 	if last := f.ol.requests()[1].Messages; !strings.Contains(last[len(last)-1].Content, "Boil drinking water for one minute") {
 		t.Errorf("passage for the model: %s", last[len(last)-1].Content)
@@ -1425,8 +1429,8 @@ func TestSessionDocuments(t *testing.T) {
 	other := f.newSession(t, "client-a")
 	f.ol.push(reply{content: []string{"ok"}})
 	f.ask(t, other, "client-a", `{"content":"hi"}`)
-	if got := strings.Join(toolNames(f.ol.requests()[2]), ","); strings.Contains(got, ToolSearchMyDocs) {
-		t.Errorf("search_my_docs offered in a session without documents: %s", got)
+	if offered(f.ol.requests()[2], ToolSearch) {
+		t.Errorf("search offered when there are no documents and nothing else to search: %v", toolNames(f.ol.requests()[2]))
 	}
 
 	resp, b = f.do(t, http.MethodDelete, "/api/v1/ask/sessions/"+sid, "", "client-a")
@@ -1745,12 +1749,12 @@ func hasToolResult(req ollamaapi.ChatRequest) bool {
 	return false
 }
 
-// searchOnce makes the fake model call search_library on its first round and answer on its second.
+// searchOnceThen makes the fake model call search on its first round and answer on its second.
 func (f *fixture) searchOnceThen(answer string) {
 	f.ol.set(func(o *fakeOllama) {
 		o.onChat = func(req ollamaapi.ChatRequest) reply {
 			if len(req.Tools) > 0 && !hasToolResult(req) {
-				return reply{calls: []ollamaapi.ToolCall{call(ToolSearchLibrary, map[string]any{"query": "knots"})}}
+				return reply{calls: []ollamaapi.ToolCall{call(ToolSearch, map[string]any{"query": "knots"})}}
 			}
 			return reply{content: []string{answer}}
 		}
@@ -1867,5 +1871,218 @@ func TestRecoveredLookupStaysInHistory(t *testing.T) {
 	got := history(prior, 10000)
 	if len(got) != 2 || got[0].Content != "Q1" || got[1].Content != "Real answer." {
 		t.Errorf("history: %+v", got)
+	}
+}
+
+func offered(req ollamaapi.ChatRequest, name string) bool {
+	for _, n := range toolNames(req) {
+		if n == name {
+			return true
+		}
+	}
+	return false
+}
+
+type fakeFinder struct {
+	mu             sync.Mutex
+	sources, files []FindHit
+	queries        []string
+}
+
+func (f *fakeFinder) FindSources(_ context.Context, q string, _ int) ([]FindHit, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.queries = append(f.queries, q)
+	return f.sources, nil
+}
+
+func (f *fakeFinder) FindFiles(_ context.Context, q string, _ int) ([]FindHit, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.queries = append(f.queries, q)
+	return f.files, nil
+}
+
+type fakeLearn struct {
+	mu      sync.Mutex
+	hits    []LearnHit
+	err     error
+	queries []string
+}
+
+func (l *fakeLearn) Available(context.Context) bool { return true }
+
+func (l *fakeLearn) Search(_ context.Context, q string, _ int) ([]LearnHit, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.queries = append(l.queries, q)
+	return l.hits, l.err
+}
+
+func searchEverywhereFixture(t *testing.T) (*fixture, *fakeFinder, *fakeLearn) {
+	finder := &fakeFinder{
+		sources: []FindHit{{Kind: "source", Title: "OpenStax textbooks", Summary: "Free college textbooks.",
+			URL: "/#/files?stores=stk_1", Section: "files"}},
+		files: []FindHit{{Kind: "file", Title: "Biology 2e", Summary: "OpenStax textbooks",
+			URL: "/files/stk_1/biology-2e.pdf", Section: "files"}},
+	}
+	learn := &fakeLearn{hits: []LearnHit{{Title: "Intro to fractions", Description: "What a fraction is.", Kind: "video",
+		Channel: "Khan Academy", Path: []string{"Math", "Early math"}, URL: "/learn/en/learn/#/topics/c/abc"}}}
+	f := newFixture(t, func(o *Options) { o.Finder, o.Learn = finder, learn })
+	return f, finder, learn
+}
+
+// One search looks in the library, the courses, the files and the collections, and every hit is numbered and linked.
+func TestSearchLooksEverywhere(t *testing.T) {
+	f, finder, learn := searchEverywhereFixture(t)
+	sid := f.newSession(t, "client-a")
+	f.ol.push(
+		reply{calls: []ollamaapi.ToolCall{call(ToolSearch, map[string]any{"query": "biology fractions"})}},
+		reply{content: []string{"An article [1], a lesson [2], a textbook [3] and the collection [4]."}},
+	)
+	_, evs := f.ask(t, sid, "client-a", `{"content":"Do you have biology material?"}`)
+	msg := doneMessage(t, evs[len(evs)-1])
+
+	if len(msg.ToolCalls) != 1 || msg.ToolCalls[0].State != "ok" || msg.ToolCalls[0].Summary == nil ||
+		*msg.ToolCalls[0].Summary != "1 article, 1 lesson, 1 file, 1 collection" {
+		t.Fatalf("tool call: %+v", msg.ToolCalls)
+	}
+	want := []struct{ kind, url string }{
+		{"library", "/library/content/wikipedia_en_medicine_maxi/A/Burn"},
+		{"lesson", "/learn/en/learn/#/topics/c/abc"},
+		{"file", "/files/stk_1/biology-2e.pdf"},
+		{"source", "/#/files?stores=stk_1"},
+	}
+	if len(msg.Citations) != len(want) {
+		t.Fatalf("%d citations: %+v", len(msg.Citations), msg.Citations)
+	}
+	for i, w := range want {
+		if c := msg.Citations[i]; c.Kind != w.kind || c.URL != w.url || c.N != i+1 {
+			t.Errorf("citation %d = %s %s #%d, want %s %s", i+1, c.Kind, c.URL, c.N, w.kind, w.url)
+		}
+	}
+	if c := msg.Citations[1]; c.SourceTitle == nil || *c.SourceTitle != "Khan Academy" {
+		t.Errorf("a lesson names its channel: %+v", c)
+	}
+
+	// What the model reads says where each hit is from, so it can tell a lesson from a file.
+	reqs := f.ol.requests()
+	last := reqs[1].Messages[len(reqs[1].Messages)-1].Content
+	for _, w := range []string{"A course video in Khan Academy > Math > Early math", "A file to open or download, from the collection OpenStax textbooks",
+		"A collection stowed on this computer"} {
+		if !strings.Contains(last, w) {
+			t.Errorf("the model wasn't told %q:\n%s", w, last)
+		}
+	}
+	if len(finder.queries) != 2 || len(learn.queries) != 1 || learn.queries[0] != "biology fractions" {
+		t.Errorf("queries: finder %v learn %v", finder.queries, learn.queries)
+	}
+}
+
+// A part of the search that fails is named in the result, so it isn't mistaken for having found nothing, and it
+// doesn't spoil the rest.
+func TestSearchSaysWhichPartFailed(t *testing.T) {
+	f, _, learn := searchEverywhereFixture(t)
+	learn.err = errors.New("kolibri is starting")
+	sid := f.newSession(t, "client-a")
+	f.ol.push(
+		reply{calls: []ollamaapi.ToolCall{call(ToolSearch, map[string]any{"query": "fractions"})}},
+		reply{content: []string{"An article [1], a textbook [2] and the collection [3]; the courses couldn't be searched."}},
+	)
+	_, evs := f.ask(t, sid, "client-a", `{"content":"Any lessons on fractions?"}`)
+	msg := doneMessage(t, evs[len(evs)-1])
+	if len(msg.ToolCalls) != 1 || msg.ToolCalls[0].State != "ok" || len(msg.Citations) != 3 {
+		t.Fatalf("the other parts should still answer: %+v / %d citations", msg.ToolCalls, len(msg.Citations))
+	}
+	reqs := f.ol.requests()
+	last := reqs[1].Messages[len(reqs[1].Messages)-1].Content
+	if !strings.Contains(last, "searching the courses failed") || !strings.Contains(last, "doesn't mean they have nothing") {
+		t.Errorf("the model wasn't told what failed:\n%s", last)
+	}
+}
+
+// Naming a book searches that book and nothing else.
+func TestSearchWithABookOnlySearchesThatBook(t *testing.T) {
+	f, finder, learn := searchEverywhereFixture(t)
+	sid := f.newSession(t, "client-a")
+	f.ol.push(
+		reply{calls: []ollamaapi.ToolCall{call(ToolSearch, map[string]any{"query": "knots", "book": "zimgit-knots_en"})}},
+		reply{content: []string{"ok"}},
+	)
+	_, evs := f.ask(t, sid, "client-a", `{"content":"Look in the knots book"}`)
+	msg := doneMessage(t, evs[len(evs)-1])
+	if len(msg.Citations) != 1 || msg.Citations[0].Kind != "library" {
+		t.Errorf("citations: %+v", msg.Citations)
+	}
+	if len(finder.queries) != 0 || len(learn.queries) != 0 {
+		t.Errorf("other parts were searched: finder %v learn %v", finder.queries, learn.queries)
+	}
+}
+
+// The retired tool names still mean something to older clients, and are never offered to the model.
+func TestRetiredToolNames(t *testing.T) {
+	f := newFixture(t, nil)
+	sid := f.newSession(t, "client-a")
+	f.ol.push(reply{content: []string{"ok"}})
+	f.ask(t, sid, "client-a", `{"content":"hi","tools":["search_library"]}`)
+	r := f.ol.requests()[0]
+	if !offered(r, ToolSearch) || offered(r, ToolSearchLibrary) || offered(r, ToolSearchMyDocs) || offered(r, ToolSearchPlaces) {
+		t.Errorf("a request for search_library should offer search alone: %v", toolNames(r))
+	}
+	_, b := f.do(t, http.MethodGet, "/api/v1/ask", "", "")
+	for _, tl := range decode[Info](t, b).Tools {
+		if tl.Name == ToolSearchLibrary || tl.Name == ToolSearchMyDocs {
+			t.Errorf("Info lists the retired tool %s", tl.Name)
+		}
+	}
+}
+
+func TestKeywords(t *testing.T) {
+	for in, want := range map[string]string{
+		"Do you have a biology textbook?": "biology textbook",
+		"how do I tie a bowline knot?":    "tie bowline knot",
+		"the and of":                      "",
+	} {
+		if got := keywords(in); got != want {
+			t.Errorf("keywords(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// A request for the list of books also gets what a search for the question finds, because the list holds only the
+// library's own books and a textbook, lesson or collection would otherwise never be found.
+func TestListLibraryAlsoSearches(t *testing.T) {
+	f, finder, _ := searchEverywhereFixture(t)
+	f.lib.mu.Lock()
+	f.lib.books = []LibraryBook{{ID: "wikipedia_en_medicine_maxi", Title: "Wikipedia Medicine", Language: "en",
+		Category: "medical", FullTextSearch: true}}
+	f.lib.mu.Unlock()
+	sid := f.newSession(t, "client-a")
+	f.ol.push(
+		reply{calls: []ollamaapi.ToolCall{call(ToolListLibrary, map[string]any{})}},
+		reply{content: []string{"Yes: Biology 2e [3]."}},
+	)
+	_, evs := f.ask(t, sid, "client-a", `{"content":"Do you have a biology textbook?"}`)
+	msg := doneMessage(t, evs[len(evs)-1])
+
+	if len(finder.queries) == 0 || finder.queries[0] != "biology textbook" {
+		t.Errorf("the search should use the question's keywords: %v", finder.queries)
+	}
+	if len(msg.ToolCalls) != 1 || msg.ToolCalls[0].Name != ToolListLibrary || msg.ToolCalls[0].State != "ok" {
+		t.Fatalf("tool calls: %+v", msg.ToolCalls)
+	}
+	var kinds []string
+	for _, c := range msg.Citations {
+		kinds = append(kinds, c.Kind)
+	}
+	if !strings.Contains(strings.Join(kinds, ","), "file") {
+		t.Errorf("the textbook file should be cited: %v", kinds)
+	}
+	reqs := f.ol.requests()
+	last := reqs[1].Messages[len(reqs[1].Messages)-1].Content
+	for _, w := range []string{"These are only the library's own books", "also found these", "Biology 2e"} {
+		if !strings.Contains(last, w) {
+			t.Errorf("the model wasn't told %q:\n%s", w, last)
+		}
 	}
 }
