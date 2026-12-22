@@ -550,11 +550,24 @@ searches, each with its own time limit so a slow one can't spoil the others:
 
 | Where | What it finds | Citation `kind` and link |
 |---|---|---|
-| The library's books | kiwix-serve full-text search, plus labelled title and metadata matches for books without a full-text index | `library`: the page, opened in the portal's reader |
+| The library's books | kiwix-serve full-text search, plus labelled title and metadata matches for books that can't be searched inside: those with no full-text index, and one-page guides (see below). A whole book that matched by title is listed first | `library`: the page, opened in the portal's reader |
 | Courses | Kolibri's own content search, across every channel (Khan Academy and others): lessons and topics, with their path | `lesson`: `/learn/en/learn/#/topics/c/<id>` for a lesson, `/topics/t/<id>` for a topic |
 | Files | Titles and file names in the file collections (textbooks, manuals, databases) | `file`: `/files/<store_id>/<path>` |
 | Collections | Title, tags, category and summary of the stowed collections that aren't books (files, courses, maps, apps, tools), so "what do you have on X?" has an answer | `source`: the portal page that shows it |
 | The person's documents | Semantic search over uploaded documents, when there are any | `document` |
+
+**Books that can't be searched inside.** Some guides are a single PDF wrapped in a ZIM (a library of knots, a water
+treatment manual, the home canning guide). Such a book has a full-text index with one page in it, so a search inside it
+never finds anything, and before this it could not be found at all, however exactly a question named it. A book of two
+pages or fewer is therefore treated like one with no index: it is matched by its title, name, tags and description, the
+result says so, and Ask's book list shows it as "title search only". On a real library, six books were affected and the
+next smallest has 26 pages.
+
+**What is searched for.** The model's query is cut down to its subject before any part of the search sees it: filler
+words and words like "book", "looking" and "guide" are dropped ("knots for mountaineering book" becomes "knots
+mountaineering"), because "book" matches pages with Book in their title and "looking" matches nothing. A lesson from
+Kolibri, whose search is loose, is kept only if its title, description or place in the course has at least half of the
+subject's words.
 
 Giving `book` searches that book and nothing else. If one part fails, the result names it and says that it isn't the
 same as having nothing, so the model doesn't report "not found". Files are found by title and file name, not by what is

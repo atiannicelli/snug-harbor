@@ -54,7 +54,10 @@ func (a AskLibrary) Books(ctx context.Context) ([]ask.LibraryBook, error) {
 	out := make([]ask.LibraryBook, 0, len(books))
 	for _, b := range books {
 		out = append(out, ask.LibraryBook{ID: b.ID, Title: b.Title, Description: b.Description,
-			Language: b.Language, Category: b.Category, FullTextSearch: b.FullTextSearch})
+			Language: b.Language, Category: b.Category,
+			// A book of a page or two has an index with nothing in it: say so, or the model tells people the
+			// book's contents were searched.
+			FullTextSearch: b.FullTextSearch && (b.ArticleCount == 0 || b.ArticleCount > thinBookArticles)})
 	}
 	return out, nil
 }

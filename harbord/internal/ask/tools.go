@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -480,6 +481,9 @@ func (s *Service) searchLibrary(ctx context.Context, args map[string]any) (toolR
 	if err != nil {
 		return toolResult{}, err
 	}
+	// A whole book that matched by its title ("A Library of Knots") is the best answer to "a knots book", better
+	// than the articles that merely mention knots, so it comes first. Everything else keeps the order it came in.
+	slices.SortStableFunc(hits, func(a, b LibraryHit) int { return bookFirst(a) - bookFirst(b) })
 	titleMatches := 0
 	for _, h := range hits {
 		if h.Match == "title" {
@@ -508,9 +512,9 @@ func (s *Service) searchLibrary(ctx context.Context, args map[string]any) (toolR
 			extra = "book: " + h.BookID
 		}
 		if h.Match == "title" {
-			extra = strings.TrimSpace(extra + "\nTitle match only: this book has no full-text index, so its " +
-				"contents were not searched. It is stowed and can be opened and browsed; do not claim its " +
-				"contents say anything you have not read.")
+			extra = strings.TrimSpace(extra + "\nTitle match only: this book's contents can't be searched (it has no full-text " +
+				"index, or it is a single document), so only its title and description were. It is stowed and can be " +
+				"opened and read; do not claim its contents say anything you have not read.")
 		}
 		if c.Snippet != nil {
 			extra = strings.TrimSpace(extra + "\n" + *c.Snippet)
@@ -546,6 +550,14 @@ func (s *Service) listLibrary(ctx context.Context) (toolResult, error) {
 	}
 	return toolResult{count: len(books), summary: plural(len(books), "book", "books"),
 		text: strings.TrimSpace(b.String())}, nil
+}
+
+// bookFirst is 0 for a hit that is a whole book matched by its title, and 1 for any other hit.
+func bookFirst(h LibraryHit) int {
+	if h.Match == "title" && h.Path == "" {
+		return 0
+	}
+	return 1
 }
 
 func (s *Service) readArticle(ctx context.Context, args map[string]any, maxChars int) (toolResult, error) {
