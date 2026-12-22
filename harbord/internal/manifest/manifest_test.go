@@ -15,7 +15,7 @@ import (
 
 func repoManifest(t *testing.T) string {
 	dir, _ := filepath.Abs("../../../catalog")
-	if _, err := os.Stat(filepath.Join(dir, "supplies")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "items")); err != nil {
 		t.Skip("repository manifest not found")
 	}
 	return dir
