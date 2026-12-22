@@ -1443,7 +1443,9 @@ export type components = {
              */
             mode?: "auto" | "always" | "off";
             /**
-             * @description Ask a thinking-capable model to show its reasoning. Ignored by other models.
+             * @description Send the reasoning of a thinking-capable model to the browser, as `thinking` events and in
+             *     `Message.thinking`. The model reasons before it answers whether or not this is set, because some models
+             *     put their reasoning in the answer when they are told not to think. Ignored by other models.
              * @default false
              */
             think?: boolean;

@@ -565,6 +565,13 @@ looking things up or the "from memory" disclosure. HTML comments in the file are
 readable by `_harbor` is ignored with a warning in the log, and the built-in prompt is used. Create the file readable
 by everyone (the default), because `harbord` runs as another user.
 
+**Reasoning.** A model with the `thinking` capability is always asked to think, so its reasoning arrives in its own
+field and never ends up in the answer. Asking a model not to think doesn't work for every model: `qwen3:4b`, for one,
+then writes its reasoning into the answer. The message's `think` flag only decides whether the reasoning is sent to the
+browser. It is off by default and the portal's **Show reasoning** switch sets it. Either way, the model gets its own
+reasoning back in the next round of tool calls. While the reasoning is hidden and nothing else is moving, the portal
+shows "Working on it…".
+
 **Answers from memory.** In `auto` the model may answer without searching. The portal marks every finished answer that
 made no tool call with "Answered from memory. Not looked up in the library." and a **Check in library** button, which
 asks the same question again in `always` mode. The mark comes from the message's tool calls, not from the model, so it

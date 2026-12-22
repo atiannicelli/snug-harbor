@@ -40,6 +40,16 @@ const MODES: { value: Mode; label: string }[] = [
   { value: 'off', label: 'Off' },
 ];
 
+const REASONING_KEY = 'harbor.ask-reasoning';
+
+function savedReasoning(): boolean {
+  try {
+    return localStorage.getItem(REASONING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function savedMode(): Mode {
   try {
     const v = localStorage.getItem(MODE_KEY);
@@ -83,7 +93,8 @@ export default function Ask({ route }: PageProps) {
   const [sending, setSending] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [text, setText] = useState(prefill);
-  const [think, setThink] = useState(true);
+  // Whether to show the model's reasoning above its answer. It reasons either way; this only shows it.
+  const [think, setThink] = useState(savedReasoning);
   const [mode, setMode] = useState<Mode>(savedMode);
   const [sidebar, setSidebar] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -233,6 +244,15 @@ export default function Ask({ route }: PageProps) {
     navigate('/ask', { session: created.id }, { replace: true });
     sessions.reload();
     return created;
+  }
+
+  function changeReasoning(show: boolean) {
+    setThink(show);
+    try {
+      localStorage.setItem(REASONING_KEY, show ? '1' : '0');
+    } catch {
+      // Private browsing: the choice lasts until the page closes.
+    }
   }
 
   function changeMode(next: Mode) {
@@ -627,9 +647,9 @@ export default function Ask({ route }: PageProps) {
                 </label>
               )}
               {canThink && (
-                <label class="toggle">
-                  <input type="checkbox" checked={think} onChange={(e) => setThink(e.currentTarget.checked)} />
-                  Think first
+                <label class="toggle" title="The model reasons before it answers either way. This shows its reasoning above the answer.">
+                  <input type="checkbox" checked={think} onChange={(e) => changeReasoning(e.currentTarget.checked)} />
+                  Show reasoning
                 </label>
               )}
               <span class="spacer" />
@@ -783,6 +803,12 @@ function AssistantMessage({
   const note = stateText(message);
   // An answer that finished without a lookup came from the model's own knowledge. Say so, every time.
   const fromMemory = message.state === 'complete' && message.content !== '' && message.tool_calls.length === 0;
+  // The model reasons before it writes, whether or not the reasoning is shown, so say so while nothing else is moving.
+  const working =
+    message.state === 'generating' &&
+    message.content === '' &&
+    !message.thinking &&
+    !message.tool_calls.some((c) => c.state === 'running');
   return (
     <article class="message message-assistant" aria-busy={!finished}>
       {message.state === 'queued' && (
@@ -799,6 +825,7 @@ function AssistantMessage({
         </details>
       )}
       {message.tool_calls.length > 0 && <ToolCalls calls={message.tool_calls} />}
+      {working && <p class="muted working">Working on it…</p>}
       {message.content && <div class="prose" dangerouslySetInnerHTML={{ __html: html }} />}
       {!finished && message.state !== 'queued' && <span class="cursor" aria-hidden="true" />}
       {message.citations.length > 0 && <Citations citations={message.citations} />}
