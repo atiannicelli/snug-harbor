@@ -199,8 +199,11 @@ extension MockAdminAPI {
                     state.jobs[jobIndex].finishedAt = now
                     publish(.job_state, state.jobs[jobIndex])
                 }
-                state.stores.remove(at: stores)
-                publish(.stores_removed, Schemas.StoreRemovedEvent.Value2Payload.DataPayload(storeId: remove.storeId))
+                // Like harbord: the entry is marked as being removed when the plan is applied, and goes when the
+                // removal job ends, not before.
+                state.stores[stores].state = .removing
+                publish(.stores_updated, state.stores[stores])
+                jobs.append(makeJob(for: state.stores[stores], kind: .remove, trigger: .stowPlan, stowPlanId: stowPlan.id))
             }
         }
         for job in jobs { enqueue(job) }

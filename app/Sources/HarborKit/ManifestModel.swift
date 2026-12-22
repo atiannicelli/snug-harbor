@@ -128,8 +128,18 @@ public final class ManifestModel {
         supplies.first { $0.id == id }
     }
 
+    /// Whether the item has a store entry that is staying, including one that is still downloading.
+    ///
+    /// This reads the live store list, not `item.status.storeIds`. The supply list names the entries an item had when
+    /// it was loaded, and it is only loaded again when the manifest changes, so it goes stale as soon as something is
+    /// stowed or removed. Trusting it put a removed item's slider back on the right, and sliding it left again asked
+    /// for a stow plan that removed entries which were no longer there.
+    ///
+    /// An entry that is being removed doesn't count. harbord marks it `removing` when it queues the removal, which is
+    /// before the plan finishes applying, and only deletes it when the job ends, which can take a while for a big book
+    /// on an external drive. In between, the item is already gone as far as anyone is concerned.
     public func isStowed(_ item: Schemas.SupplySummary) -> Bool {
-        !item.status.storeIds.isEmpty
+        store.stores.contains { $0.supplyId == item.id && $0.state != .removing }
     }
 
     /// Stowed (including while it downloads, which already has a store entry), or staged to be added.
@@ -144,8 +154,7 @@ public final class ManifestModel {
 
     /// An item's store entries: one for most items, several for one with parameters, such as a map of two regions.
     public func entries(for item: Schemas.SupplySummary) -> [Schemas.StoreEntry] {
-        let ids = Set(item.status.storeIds)
-        return store.stores.filter { ids.contains($0.id) }.sorted { ($0.label ?? $0.title, $0.id) < ($1.label ?? $1.title, $1.id) }
+        store.stores.filter { $0.supplyId == item.id }.sorted { ($0.label ?? $0.title, $0.id) < ($1.label ?? $1.title, $1.id) }
     }
 
     /// How many stowed items failed on their last run, for the sidebar badge.
@@ -160,9 +169,7 @@ public final class ManifestModel {
 
     /// Actual stowed bytes for an item from the live store list, or its default variant estimate.
     public func stowedBytes(_ item: Schemas.SupplySummary) -> Int64 {
-        let ids = Set(item.status.storeIds)
-        let actual: Int64 = store.stores
-            .filter { ids.contains($0.id) }
+        let actual: Int64 = entries(for: item)
             .compactMap(\.bytes)
             .reduce(0) { $0 + Int64($1) }
         if actual > 0 { return actual }
@@ -203,7 +210,7 @@ public final class ManifestModel {
         picks.removeAll { $0.supplyId == item.id }
         let removal = Removal(
             supplyId: item.id,
-            storeIds: item.status.storeIds,
+            storeIds: entries(for: item).filter { $0.state != .removing }.map(\.id),
             title: item.title,
             approxBytes: stowedBytes(item)
         )
