@@ -28,6 +28,20 @@ type LibraryHit struct {
 	// URL is the kiwix-serve page under /library/content/; "" builds it from BookID and Path.
 	// Citations link to it through the portal reader route.
 	URL string
+	// Match is "title" when only the book's title/metadata matched because the book has no full-text index;
+	// Path may then be empty (the hit is the book itself). Empty means a full-text hit.
+	Match string
+}
+
+// LibraryBook is one stowed book in the list_library inventory.
+type LibraryBook struct {
+	ID          string
+	Title       string
+	Description string
+	Language    string
+	Category    string
+	// FullTextSearch is false for books only searchable by title/metadata.
+	FullTextSearch bool
 }
 
 // Article is a library page stripped to text.
@@ -41,12 +55,15 @@ type Article struct {
 	URL string
 }
 
-// LibrarySearcher backs search_library and read_article (kiwix-serve).
+// LibrarySearcher backs search_library, list_library and read_article (kiwix-serve).
 type LibrarySearcher interface {
 	// Available reports whether any book is stowed and kiwix-serve is up.
 	Available(ctx context.Context) bool
-	// Search runs a full-text search across every book, or only book when it isn't "".
+	// Search runs a full-text search across every book, or only book when it isn't "". Books without a
+	// full-text index are included as title matches when their title/metadata match.
 	Search(ctx context.Context, query, book string, limit int) ([]LibraryHit, error)
+	// Books lists every stowed book, in every language, for list_library.
+	Books(ctx context.Context) ([]LibraryBook, error)
 	// Article fetches one page as plain text.
 	Article(ctx context.Context, book, path string) (Article, error)
 }
@@ -102,6 +119,7 @@ type DocSearcher interface {
 // Tool names.
 const (
 	ToolSearchLibrary = "search_library"
+	ToolListLibrary   = "list_library"
 	ToolReadArticle   = "read_article"
 	ToolSearchPlaces  = "search_places"
 	ToolSearchMyDocs  = "search_my_docs"
@@ -122,12 +140,23 @@ var toolDefs = []toolDef{
 		name:    ToolSearchLibrary,
 		summary: "Full-text search across the offline library (Wikipedia, medical and survival guides and other books).",
 		description: "Search the offline library (Wikipedia, medical references, how-to and survival guides) and " +
-			"return matching articles with snippets. Use read_article to read one in full.",
+			"return matching articles with snippets. Books without a full-text index are included as title " +
+			"matches when their title or description matches; their contents were not searched. Use " +
+			"read_article to read an article in full, and list_library to see what books are stowed.",
 		params: `{"type":"object","properties":{` +
 			`"query":{"type":"string","description":"What to search for, in a few keywords"},` +
-			`"book":{"type":"string","description":"Optional book id from an earlier result, to search only that book"},` +
+			`"book":{"type":"string","description":"Optional book id from an earlier result or list_library, to search only that book"},` +
 			`"limit":{"type":"integer","minimum":1,"maximum":10,"description":"Number of results (default 5)"}},` +
 			`"required":["query"]}`,
+	},
+	{
+		name:    ToolListLibrary,
+		summary: "Lists the books stowed in the offline library, with their languages and whether they are full-text or title-search only.",
+		description: "List every book stowed in the offline library: id, title, language, category and whether " +
+			"it is full-text searchable or title-search only. Use it when search_library finds nothing useful, " +
+			"to pick a book to search directly with search_library's book argument, or to check books in " +
+			"another language.",
+		params: `{"type":"object","properties":{}}`,
 	},
 	{
 		name:    ToolReadArticle,
@@ -176,6 +205,7 @@ func (s *Service) toolAvailability(ctx context.Context, sessionID string) map[st
 	lib := s.opts.Library != nil && s.opts.Library.Available(ctx)
 	return map[string]bool{
 		ToolSearchLibrary: lib,
+		ToolListLibrary:   lib,
 		ToolReadArticle:   lib,
 		ToolSearchPlaces:  s.opts.Places != nil && s.opts.Places.Available(ctx),
 		ToolSearchMyDocs:  s.opts.Docs != nil && s.opts.Docs.HasDocuments(ctx, sessionID),
@@ -301,6 +331,8 @@ type toolResult struct {
 	count   int
 	sources []Citation
 	extra   []string
+	// text is output that isn't a citable source, such as the list_library inventory.
+	text string
 }
 
 func (r *toolResult) add(c Citation, extra string) {
@@ -382,6 +414,8 @@ func (s *Service) runTool(ctx context.Context, sessionID, name string, args map[
 	switch name {
 	case ToolSearchLibrary:
 		return s.searchLibrary(ctx, args)
+	case ToolListLibrary:
+		return s.listLibrary(ctx)
 	case ToolReadArticle:
 		return s.readArticle(ctx, args, maxChars)
 	case ToolSearchPlaces:
@@ -401,7 +435,17 @@ func (s *Service) searchLibrary(ctx context.Context, args map[string]any) (toolR
 	if err != nil {
 		return toolResult{}, err
 	}
+	titleMatches := 0
+	for _, h := range hits {
+		if h.Match == "title" {
+			titleMatches++
+		}
+	}
 	res := toolResult{count: len(hits), summary: plural(len(hits), "article", "articles")}
+	if titleMatches > 0 {
+		res.summary = fmt.Sprintf("%s (%s)", plural(len(hits), "result", "results"),
+			plural(titleMatches, "title match", "title matches"))
+	}
 	for _, h := range hits {
 		u := h.URL
 		if u == "" {
@@ -415,6 +459,13 @@ func (s *Service) searchLibrary(ctx context.Context, args map[string]any) (toolR
 		extra := ""
 		if h.BookID != "" && h.Path != "" {
 			extra = "book: " + h.BookID + "  path: " + h.Path
+		} else if h.BookID != "" {
+			extra = "book: " + h.BookID
+		}
+		if h.Match == "title" {
+			extra = strings.TrimSpace(extra + "\nTitle match only: this book has no full-text index, so its " +
+				"contents were not searched. It is stowed and can be opened and browsed; do not claim its " +
+				"contents say anything you have not read.")
 		}
 		if c.Snippet != nil {
 			extra = strings.TrimSpace(extra + "\n" + *c.Snippet)
@@ -422,6 +473,33 @@ func (s *Service) searchLibrary(ctx context.Context, args map[string]any) (toolR
 		res.add(c, extra)
 	}
 	return res, nil
+}
+
+// listLibrary returns the stowed-book inventory as plain text for the model. It is not a citable source: it
+// tells the model what exists, including title-search-only books and books in other languages, so it can
+// target search_library at a book instead of concluding the library has nothing.
+func (s *Service) listLibrary(ctx context.Context) (toolResult, error) {
+	books, err := s.opts.Library.Books(ctx)
+	if err != nil {
+		return toolResult{}, err
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s stowed. Search one directly with search_library's book argument using its id. "+
+		"\"Title search only\" books have no full-text index: search_library matches their title and description, "+
+		"but not their contents.\n", plural(len(books), "book", "books"))
+	for _, bk := range books {
+		search := "full-text search"
+		if !bk.FullTextSearch {
+			search = "title search only"
+		}
+		fmt.Fprintf(&b, "- %s — %s (%s, %s, %s)", bk.ID, bk.Title, bk.Language, bk.Category, search)
+		if d := trimText(bk.Description, 160); d != "" {
+			b.WriteString(": " + d)
+		}
+		b.WriteString("\n")
+	}
+	return toolResult{count: len(books), summary: plural(len(books), "book", "books"),
+		text: strings.TrimSpace(b.String())}, nil
 }
 
 func (s *Service) readArticle(ctx context.Context, args map[string]any, maxChars int) (toolResult, error) {
@@ -617,6 +695,9 @@ func (cs *citations) used(answer string) []Citation {
 // toolText formats a tool's result for the model, labelling each source with its citation number.
 func toolText(res toolResult, numbered []Citation) string {
 	if len(numbered) == 0 {
+		if res.text != "" {
+			return res.text
+		}
 		return "No results."
 	}
 	var b strings.Builder

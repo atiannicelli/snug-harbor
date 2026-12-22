@@ -251,17 +251,42 @@ function librarySearch(req: Req, params: URLSearchParams, q: string, limit: numb
     }
   }
   hits.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
-  const results = hits.slice(offset, offset + limit).map(({ score: _s, ...h }) => h);
-  const otherLanguages = [...new Set(BOOKS.filter((b) => b.full_text_search && b.language !== lang).map((b) => b.language))];
+  // Title/metadata fallback for books without a full-text index, mirroring harbord: merged after the
+  // full-text hits on the first page, labelled match: 'title'.
+  const stop = new Set(['a', 'an', 'the', 'how', 'to', 'of', 'in', 'on', 'for', 'and', 'or', 'what', 'is']);
+  const qtokens = words(q).filter((w) => !stop.has(w));
+  const titleHits: LibraryHit[] = [];
+  if (offset === 0) {
+    const pool = BOOKS.filter(
+      (b) => !b.full_text_search && b.state !== 'offline' && b.language === lang && (!requested.length || requested.includes(b.id)),
+    );
+    for (const book of pool) {
+      const fields = words(`${book.title} ${book.id} ${(book.tags ?? []).join(' ')} ${book.description}`);
+      const matched = qtokens.filter((t) => fields.some((w) => w === t || (Math.min(w.length, t.length) >= 4 && (w.startsWith(t) || t.startsWith(w)))));
+      if (!matched.length) continue;
+      titleHits.push({
+        book_id: book.id,
+        book_title: book.title,
+        title: book.title,
+        url: book.url,
+        snippet: `${book.description} (Title match: this book has no full-text index, so only its title and description were searched. Open it to browse the contents.)`,
+        match: 'title',
+      });
+    }
+  }
+  const reserve = Math.min(titleHits.length, 3, searchable.length ? Math.max(0, limit - 1) : limit);
+  const ftPage = hits.slice(offset, offset + limit - reserve).map(({ score: _s, ...h }) => h);
+  const results = [...ftPage, ...titleHits.slice(0, reserve)];
+  const otherLanguages = [...new Set(BOOKS.filter((b) => b.language !== lang).map((b) => b.language))];
   return {
     q,
     lang,
     books: searchable.map((b) => b.id),
     other_languages: otherLanguages,
-    total: hits.length,
+    total: hits.length + reserve,
     offset,
     results,
-    next_offset: offset + limit < hits.length ? offset + limit : null,
+    next_offset: offset + ftPage.length < hits.length ? offset + ftPage.length : null,
   };
 }
 

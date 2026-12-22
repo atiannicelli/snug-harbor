@@ -25,6 +25,7 @@ function BookCard({ book }: { book: Book }) {
         <span class="badge">{languageName(book.language)}</span>
         <span class="badge">{pluralize(book.article_count, 'article')}</span>
         <span class="badge">{formatBytes(book.bytes)}</span>
+        {!book.full_text_search && <span class="badge">Title search only</span>}
         {offline && <span class="badge badge-warn">Drive not connected</span>}
       </div>
       <span class="small muted">
@@ -58,8 +59,8 @@ function Results({
     <section aria-labelledby="results-title" aria-busy={loading}>
       <h2 id="results-title" class="small muted">
         {data.total === 0
-          ? `No articles in ${languageName(data.lang)} match “${data.q}”.`
-          : `${formatNumber(first)}–${formatNumber(last)} of ${pluralize(data.total, 'article')} in ${languageName(data.lang)}`}
+          ? `Nothing in ${languageName(data.lang)} matches “${data.q}”.`
+          : `${formatNumber(first)}–${formatNumber(last)} of ${pluralize(data.total, 'result')} in ${languageName(data.lang)}`}
       </h2>
       {data.total > 0 && (
         <ul class="list card">

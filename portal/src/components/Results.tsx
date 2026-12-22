@@ -35,6 +35,7 @@ export function LibraryHitItem({ hit }: { hit: LibraryHit }) {
       <span class="list-body">
         <span class="list-title">{hit.title}</span>
         <span class="list-meta"> · {hit.book_title}</span>
+        {hit.match === 'title' && <span class="badge">Title match · title search only</span>}
         {hit.snippet_html ? (
           <p class="snippet" dangerouslySetInnerHTML={{ __html: sanitizeSnippet(hit.snippet_html) }} />
         ) : (
