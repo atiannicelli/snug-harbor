@@ -29,6 +29,7 @@ import type {
   Section,
   Source,
   Status,
+  Trust,
   UnifiedSearchResults,
 } from './types';
 
@@ -163,6 +164,7 @@ export type NearQuery = {
 
 export const api = {
   status: (signal?: AbortSignal) => getJSON<Status>('/status', undefined, signal),
+  trust: (signal?: AbortSignal) => getJSON<Trust>('/trust', undefined, signal),
   sections: (signal?: AbortSignal) => getJSON<{ sections: Section[] }>('/sections', undefined, signal),
 
   books: (query: { lang?: string; category?: Category; q?: string } = {}, signal?: AbortSignal) =>

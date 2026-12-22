@@ -103,7 +103,11 @@ func SameOrigin(r *http.Request) bool {
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		return false
 	}
-	return strings.EqualFold(normHostPort(u.Host, u.Scheme), normHostPort(r.Host, "http"))
+	scheme := "http"
+	if Secure(r) {
+		scheme = "https"
+	}
+	return strings.EqualFold(normHostPort(u.Host, u.Scheme), normHostPort(r.Host, scheme))
 }
 
 func normHostPort(hp, scheme string) string {

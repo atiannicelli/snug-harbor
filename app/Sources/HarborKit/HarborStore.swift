@@ -27,6 +27,9 @@ public final class HarborStore {
     public private(set) var services: [Schemas.Service] = []
     public private(set) var lan: Schemas.LanState?
     public private(set) var lanSettings: Schemas.LanSettings?
+    /// The names this Mac answers to and the DNS and HTTPS servers behind them. `nil` before the first load, and
+    /// with a daemon too old to know them.
+    public private(set) var lanNames: Schemas.LanNames?
     public private(set) var connectivity: Schemas.Connectivity?
     public private(set) var alerts: [Schemas.Alert] = []
     public private(set) var docks: [Schemas.Dock] = []
@@ -106,6 +109,7 @@ public final class HarborStore {
             self.services = try await services
             self.lan = try await lan
             self.lanSettings = try await lanSettings
+            await refreshLanNames()
             self.connectivity = try await connectivity
             self.alerts = try await alerts
             self.docks = try await docks
@@ -143,8 +147,10 @@ public final class HarborStore {
             queue = e.value2.data
         case .service_state(let e):
             upsert(&services, e.value2.data)
+            if e.value2.data.id == .adguard || e.value2.data.id == .caddy { Task { await refreshLanNames() } }
         case .lan_state(let e):
             lan = e.value2.data
+            Task { await refreshLanNames() }
         case .connectivity(let e):
             connectivity = e.value2.data
         case .alert(let e):
@@ -408,6 +414,13 @@ public final class HarborStore {
         await perform {
             lan = try await APIError.unwrap(api.setSharing(body: .json(.init(enabled: enabled)))) { try $0.ok.body.json }
         }
+        await refreshLanNames()
+    }
+
+    /// Reloads the DNS and HTTPS servers' state. A failure keeps the last answer: this is detail, not a reason to
+    /// report the daemon unreachable.
+    public func refreshLanNames() async {
+        if let names = try? await APIError.unwrap(api.getLanNames()) { try $0.ok.body.json } { lanNames = names }
     }
 
     public func setHomeNetwork(_ home: Bool) async {

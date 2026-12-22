@@ -124,10 +124,51 @@ settings.
 ### 6. Give the Mac a fixed address (you)
 
 In your router's admin page, add a DHCP reservation for the Mac, which some routers call a static lease. The address in
-QR codes, bookmarks and printed signs then never changes. Snug Harbor shows the Mac's address and MAC address on its
-Sharing page so you can copy them. Then tick **I've reserved this address** in the checklist. `harbord` records the
+QR codes, bookmarks and printed signs then never changes. Snug Harbor shows the Mac's address and MAC address, with Copy buttons, in the **Router setup** box on its
+Sharing page. The box also lists the two DNS settings: set the router's first DNS server to the Mac's address and a
+public server such as `1.1.1.1` as the second. Many routers don't treat the second server as a strict fallback, so some
+ads may get through. Then tick **I've reserved this address** in the checklist. `harbord` records the
 address you confirmed and warns if the Mac later gets a different one. Setting a manual address in System Settings →
 Network also passes, with no confirmation needed.
+
+### 6a. Use the Mac as the house's DNS server (you, optional)
+
+This gives every device the names `snugharbor.home.arpa` and `snugharbor.local`, blocks ads for the whole house, and
+lets devices use HTTPS. It needs two items stowed in the Manifest: **Ad blocking and local names (AdGuard Home)** and,
+for HTTPS, **Secure local web address (Caddy)**. They run only while sharing is on.
+
+In your router's admin page, in addition to the reservation in step 6:
+
+1. Set the router's **first (primary) DNS server** to the Mac's address, as the **Router setup** box shows it.
+2. Set a public DNS server, for example `1.1.1.1`, as the **second**.
+
+Devices pick up the change when they renew their lease, usually within a few minutes. Restart Wi-Fi on a phone to hurry it.
+Many routers don't treat the second server as a strict fallback and use both, so some ads may get through. That is the
+price of keeping the house online when the Mac is off, and is why there is a second server at all.
+
+Then, on each phone, tablet and computer that should open `https://snugharbor.home.arpa` without a warning, open the
+**Secure connection** page (`http://snugharbor.home.arpa/#/trust`, or the link under **Names, ad blocking and HTTPS** on the
+Sharing page) and follow the steps for the device. Android TV and Google TV can't install certificates; use the plain
+`http://` address there.
+
+The certificate authority's keys live in `/Library/Application Support/SnugHarbor/caddy/storage`. Don't copy that folder:
+anyone who has the keys can vouch for any website to the devices that trust it. If you lose it, Snug Harbor makes a new
+authority and each device needs the new certificate.
+
+#### Test it on your router
+
+Do this once on your real router, because routers differ in how they use the second DNS server:
+
+1. On a phone on Wi-Fi, open `http://snugharbor.home.arpa`. The portal loads. Do the same on a computer and on an Android
+   TV (a browser, or the Jellyfin app's server address).
+2. On a phone and a computer that installed the certificate, open `https://snugharbor.home.arpa`. There is a padlock and no
+   warning.
+3. Unplug the router from the modem. Open `snugharbor.home.arpa` again on the phone. It still loads, because the name is
+   answered by the Mac.
+4. Reconnect the modem. Turn **Share on local network** off in the app, or shut the Mac down. After a few minutes, check
+   that the phone still loads a public website (for example the network checker in your browser). If it doesn't, your
+   router doesn't fall back to its second DNS server; set it to use only the public servers until the Mac is back, or
+   put the Mac's address second.
 
 ### 7. Allow the gateway through the firewall (auto)
 
@@ -138,7 +179,9 @@ sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add /Applications/SnugHar
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --unblockapp /Applications/SnugHarbor.app/Contents/MacOS/harbord
 ```
 
-Stealth mode can stay on. Snug Harbor only answers HTTP on its gateway port.
+Stealth mode can stay on. Snug Harbor only answers HTTP on its gateway port. If you use the DNS and HTTPS items, they are
+also network servers (ports 53 and 443). If devices can't reach them while the firewall is on, allow the `AdGuardHome` and
+`caddy` programs the same way; they are in the `runtimes` folder of the drive where you stowed them.
 
 ### What the seaworthy checklist checks
 
@@ -335,7 +378,10 @@ shut the Mac down, restore power, and check that the portal comes back on its ow
 | Items on an external drive are *offline* after a restart | The drive didn't mount before login | Step 4, and check *Allow accessories to connect* if your Mac has it |
 | **Use for Snug Harbor** on a drive fails with `Operation not permitted` | macOS blocks Snug Harbor's background service from removable drives until Snug Harbor has Full Disk Access | Turn Snug Harbor on in **System Settings › Privacy & Security › Full Disk Access**, then try again |
 | Books on an external drive show *not found* in the Library, or an alert says the library can't open a book | The library server (`kiwix-serve`) runs from a signed copy so it can use Snug Harbor's Full Disk Access. If the copy couldn't be signed (the log says so), macOS checks the downloaded `kiwix-serve` on its own | Check that Snug Harbor has Full Disk Access and restart the daemon. If the alert persists, add the `kiwix-serve` path named in the alert to **Full Disk Access** |
-| Phones can't open `harbor.local` | The device doesn't resolve `.local` names | Use the IP address or QR code from the Sharing page |
+| Phones can't open `harbor.local` | The device doesn't resolve `.local` names | Use `snugharbor.home.arpa` if you've set the router's DNS (step 6a), or the IP address or QR code from the Sharing page |
+| Names don't resolve and the router's DNS is set to the Mac | Sharing is off (AdGuard Home runs only while sharing is on), or the item isn't stowed | Turn sharing on, and check **Names, ad blocking and HTTPS** on the Sharing page. In **Only during an outage** mode the Mac isn't a DNS server the rest of the time, so use **Always on home networks** |
+| `https://snugharbor.home.arpa` shows a warning | The device hasn't installed the certificate, or on iPhone the last trust step wasn't done | Follow the **Secure connection** page for the device |
+| Ads are still shown on some devices | The router uses its second DNS server as well as the first, a device has its own DNS set (some browsers use secure DNS), or the ad is served from the same name as the page | Check the router's DNS options, and turn off "secure DNS" in the browser |
 | Nobody on the LAN can connect, but the portal works on the Mac | Sharing is off, or the firewall is blocking `harbord` | Turn sharing on, and check step 7 |
 | Sharing doesn't turn on by itself at home | The network isn't marked as home, **Share on the network** is **Off**, or you switched sharing off by hand | Mark the network with **This is my home network**, check the setting, or switch sharing on. With **Always on home networks**, switching sharing off by hand keeps it off until you switch it on again or the Mac joins another network |
 | A Jellyfin app can't find the server | The app doesn't resolve `.local` names, or the address is missing `/media` | Enter the IP address with `/media`, for example `http://192.168.1.20/media`, as shown on the portal's Media page |

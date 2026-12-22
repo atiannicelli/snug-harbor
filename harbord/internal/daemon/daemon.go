@@ -36,6 +36,7 @@ import (
 	"github.com/atiannicelli/snug-harbor/harbord/internal/services/jellyfin"
 	"github.com/atiannicelli/snug-harbor/harbord/internal/services/kiwix"
 	"github.com/atiannicelli/snug-harbor/harbord/internal/services/kolibri"
+	"github.com/atiannicelli/snug-harbor/harbord/internal/services/localnet"
 	"github.com/atiannicelli/snug-harbor/harbord/internal/services/maps"
 	"github.com/atiannicelli/snug-harbor/harbord/internal/services/ollama"
 	"github.com/atiannicelli/snug-harbor/harbord/internal/settings"
@@ -77,6 +78,8 @@ type Daemon struct {
 	kiwix       *kiwix.Service
 	kolibri     *kolibri.Service
 	ollama      *ollama.Service
+	adguard     *localnet.AdGuard
+	caddy       *localnet.Caddy
 	index       *search.Index
 	maps        *maps.Service
 	media       *jellyfin.Service
@@ -286,8 +289,11 @@ func (d *Daemon) openGateway(ctx context.Context) error {
 		// Immich can't run under a path, so it gets a LAN port of its own. Phone backups upload whole videos.
 		PortApps: []gateway.PortApp{{Port: d.cfg.PhotosPort,
 			App: gateway.App{Addr: d.cfg.ImmichAddr(), Section: "photos", Title: "Photos", MaxBody: -1}}},
-		SPA: web.FS(),
-		Log: d.log,
+		// Caddy's HTTPS connections arrive on a loopback listener of their own; see gateway.startFront.
+		FrontAddr: d.cfg.FrontAddr(),
+		Trust:     localnet.TrustHandler(d.caddy),
+		SPA:       web.FS(),
+		Log:       d.log,
 	})
 	if err := d.gw.Start(ctx); err != nil {
 		return fmt.Errorf("gateway: %w", err)
@@ -301,7 +307,9 @@ func (d *Daemon) openGateway(ctx context.Context) error {
 		Alerts:  d.al,
 		Gateway: d.gw,
 		Monitor: d.mon,
-		Log:     d.log.With("component", "gateway"),
+		// DNS and HTTPS run while sharing is on and follow the Mac's address.
+		Followers: []lan.Follower{d.adguard, d.caddy},
+		Log:       d.log.With("component", "gateway"),
 	})
 	d.log.Info("gateway listening", "component", "gateway", "url", d.gw.LoopbackURL())
 	return nil
@@ -311,6 +319,7 @@ func (d *Daemon) openAdmin() error {
 	d.admin = adminapi.New(d.adminDeps())
 	mux := d.admin.Mux()
 	lan.Handlers{M: d.lan}.Mount(mux, adminapi.Prefix)
+	d.names().MountAdmin(mux, adminapi.Prefix)
 	connectivity.Handlers{M: d.mon}.Mount(mux, adminapi.Prefix)
 	d.rdy.Mount(mux, adminapi.Prefix)
 	d.media.MountAdmin(mux, adminapi.Prefix)
@@ -405,4 +414,9 @@ func loopbackClient() *http.Client {
 			},
 		},
 	}
+}
+
+// names describes the DNS and HTTPS servers to the admin API and the portal.
+func (d *Daemon) names() localnet.Reporter {
+	return localnet.Reporter{AdGuard: d.adguard, Caddy: d.caddy}
 }

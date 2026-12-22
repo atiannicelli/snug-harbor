@@ -10,6 +10,7 @@ import { Library } from './pages/Library';
 import { Reader } from './pages/Reader';
 import { Files } from './pages/Files';
 import { Sources } from './pages/Sources';
+import { Trust } from './pages/Trust';
 import { Learn } from './pages/Learn';
 import { Media } from './pages/Media';
 import { Photos } from './pages/Photos';
@@ -167,6 +168,8 @@ function Page({ route }: { route: Route }) {
       return <Files route={route} />;
     case '/sources':
       return <Sources route={route} />;
+    case '/trust':
+      return <Trust route={route} />;
     case '/media':
       return <Media route={route} />;
     case '/photos':

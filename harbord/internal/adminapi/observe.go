@@ -141,6 +141,7 @@ func (s *Server) ackAlert(w http.ResponseWriter, r *http.Request) error {
 var logSources = map[string]bool{
 	"harbord": true, "gateway": true, "search": true, "kiwix": true, "ollama": true,
 	"kolibri": true, "jellyfin": true, "immich": true, "open-webui": true,
+	"adguard": true, "caddy": true,
 }
 
 // builtIn are services that run inside harbord and log to harbord.log with a component attribute.

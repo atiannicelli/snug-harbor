@@ -150,7 +150,9 @@ func (a *Advertiser) startLocked() error {
 		return fmt.Errorf("bonjour: %w", err)
 	}
 	s.h = cgo.NewHandle(s)
-	if err := s.registerService(); err != nil {
+	if a.o.NoService {
+		s.svcOK = true
+	} else if err := s.registerService(); err != nil {
 		s.release()
 		return err
 	}

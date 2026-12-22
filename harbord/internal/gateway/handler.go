@@ -45,6 +45,9 @@ func (g *Gateway) handler() http.Handler {
 	mux.Handle("/files/{store_id}/source/", readOnly(http.HandlerFunc(g.sourceFiles)))
 	mux.Handle("/files/{$}", readOnly(http.RedirectHandler("/#/files", http.StatusFound)))
 	mux.Handle("/files", readOnly(http.RedirectHandler("/#/files", http.StatusFound)))
+	if g.o.Trust != nil {
+		mux.Handle("/trust/", readOnly(g.o.Trust))
+	}
 	for prefix, h := range g.o.Extra {
 		mux.Handle(prefix, h)
 	}

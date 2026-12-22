@@ -4,6 +4,7 @@ type S = components['schemas'];
 
 export type Problem = S['Problem'];
 export type Status = S['Status'];
+export type Trust = S['Trust'];
 export type Section = S['Section'];
 export type SectionId = S['SectionId'];
 export type UnavailableReason = S['UnavailableReason'];

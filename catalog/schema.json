@@ -987,7 +987,7 @@
       "properties": {
         "service": {
           "type": "string",
-          "enum": ["kiwix", "maps", "search", "ollama", "files", "kolibri", "books", "apps", "tools", "jellyfin", "immich", "runtime"]
+          "enum": ["kiwix", "maps", "search", "ollama", "files", "kolibri", "books", "apps", "tools", "jellyfin", "immich", "runtime", "adguard", "caddy"]
         },
         "section": {
           "description": "Portal section that lists the item ('none' for runtimes).",

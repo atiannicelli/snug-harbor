@@ -88,8 +88,22 @@ works in every mode. If you switch sharing off on a home network while it's set 
 switch it on again, the Mac joins another network or you change the setting. Turning sharing off closes the portal and
 the media server together.
 
-Sharing uses your existing router: Snug Harbor advertises `harbor.local` and shows the Mac's IP address and a QR code for
-devices that can't resolve `.local` names.
+Sharing uses your existing router: Snug Harbor advertises `snugharbor.local` and `harbor.local` and shows the Mac's IP
+address and a QR code for devices that can't resolve `.local` names.
+
+**Names and ad blocking for the whole house.** With two optional items stowed, every device on the network can open
+`snugharbor.home.arpa`, with or without the internet, and the house gets ad blocking. You set up your router once, and
+the Sharing page shows exactly what to enter, including the Mac's hardware (MAC) address:
+
+1. Reserve an IP address for the Mac (a DHCP reservation).
+2. Set the router's first DNS server to that address.
+3. Set a public DNS server as the second, so the house stays online when the Mac is off. Many routers don't treat the
+   second server as a strict fallback, so some ads may get through.
+
+**Secure address.** The Mac can also serve `https://snugharbor.home.arpa` from its own certificate authority, so it works
+without a domain of your own. Each phone or computer installs the certificate once from the **Secure connection** page
+(`http://harbor.local/#/trust`), with steps for iPhone, Mac, Android and Windows. Devices that haven't installed it keep
+using plain `http://`.
 
 Anyone on the network can read everything. Only someone at the Mac itself can change what's stowed or turn sharing
 on and off.

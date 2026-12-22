@@ -62,6 +62,7 @@ func (d *Daemon) openPortal() {
 	(&search.Handlers{Index: d.index, Reason: d.searchReason}).Mount(mux, portalapi.Prefix)
 	d.mountMaps(mux)
 	d.ask.Mount(mux, portalapi.Prefix)
+	d.names().MountPortal(mux, portalapi.Prefix)
 	d.docs.MountPortal(mux, portalapi.Prefix)
 	d.kolibri.MountPortal(mux, portalapi.Prefix, func(ctx context.Context) (bool, string, error) {
 		return d.portal.Section(ctx, "learn")
