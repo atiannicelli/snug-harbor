@@ -951,7 +951,7 @@ func TestAnswerWithTools(t *testing.T) {
 	if got := strings.Join(toolNames(r0), ","); got != "search_library,read_article,search_places" {
 		t.Errorf("tools offered: %s", got)
 	}
-	if r0.Think == nil || *r0.Think || r0.KeepAlive != "30m0s" || r0.Options["num_ctx"] != float64(40960) || !r0.Stream {
+	if r0.Think == nil || !*r0.Think || r0.KeepAlive != "30m0s" || r0.Options["num_ctx"] != float64(40960) || !r0.Stream {
 		t.Errorf("request: think %v keep_alive %q options %v", r0.Think, r0.KeepAlive, r0.Options)
 	}
 	if r0.Messages[0].Role != "system" || !strings.Contains(r0.Messages[0].Content, "square brackets") ||
@@ -1566,7 +1566,9 @@ func TestChatModes(t *testing.T) {
 	r0 := f.ol.requests()[0]
 	p := r0.Messages[0].Content
 	if len(r0.Tools) == 0 || !strings.Contains(p, "Don't search for greetings") ||
-		!strings.Contains(p, "I didn't look this up in the library") || strings.Contains(p, "Look things up with your tools before") {
+		!strings.Contains(p, "I didn't look this up in the library") || strings.Contains(p, "Look things up with your tools before") ||
+		!strings.Contains(p, "if you did search, never say that you didn't") ||
+		!strings.Contains(p, "cite it, so the user can open the sources and read more") {
 		t.Errorf("auto mode: tools %v, prompt %q", toolNames(r0), p)
 	}
 
@@ -1620,4 +1622,67 @@ func TestChatWithAModelThatHasNoTools(t *testing.T) {
 	if len(r.Tools) != 0 || !strings.Contains(r.Messages[0].Content, "aren't searching the library") {
 		t.Errorf("tools %v, prompt %q", toolNames(r), r.Messages[0].Content)
 	}
+}
+
+// A thinking model always thinks, so its reasoning never lands in the answer; `think` only decides whether the
+// reasoning is sent on.
+func TestReasoningStaysOutOfTheAnswer(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		shown      bool
+	}{
+		{"hidden", `{"content":"Nearest hospital?","think":false}`, false},
+		{"omitted", `{"content":"Nearest hospital?"}`, false},
+		{"shown", `{"content":"Nearest hospital?","think":true}`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t, nil)
+			sid := f.newSession(t, "client-a")
+			f.ol.set(func(o *fakeOllama) {
+				o.onChat = func(req ollamaapi.ChatRequest) reply {
+					if len(req.Tools) > 0 && !hasToolResult(req) {
+						return reply{thinking: []string{"secret reasoning"},
+							calls: []ollamaapi.ToolCall{call(ToolSearchPlaces, map[string]any{"group": "hospital", "near": "45.5, -73.6"})}}
+					}
+					return reply{thinking: []string{"more reasoning"}, content: []string{"Go to Montreal General Hospital [1]."}}
+				}
+			})
+			_, evs := f.ask(t, sid, "client-a", tc.body)
+
+			sawThinking := false
+			for _, e := range evs {
+				if e.typ == "thinking" {
+					sawThinking = true
+				}
+			}
+			msg := doneMessage(t, evs[len(evs)-1])
+			if sawThinking != tc.shown || (msg.Thinking != nil) != tc.shown {
+				t.Errorf("reasoning sent to the browser: events %v, message %v, want %v", sawThinking, msg.Thinking != nil, tc.shown)
+			}
+			if msg.Content != "Go to Montreal General Hospital [1]." || strings.Contains(msg.Content, "reasoning") {
+				t.Errorf("answer: %q", msg.Content)
+			}
+
+			reqs := f.ol.requests()
+			for _, r := range reqs {
+				if r.Think == nil || !*r.Think {
+					t.Errorf("the model must always be asked to think, got %v", r.Think)
+				}
+			}
+			// The model gets its own reasoning back in the round after its tool call, shown or not.
+			second := reqs[1].Messages
+			if got := second[len(second)-2]; got.Role != "assistant" || got.Thinking != "secret reasoning" {
+				t.Errorf("reasoning not passed back to the model: %+v", got)
+			}
+		})
+	}
+}
+
+func hasToolResult(req ollamaapi.ChatRequest) bool {
+	for _, m := range req.Messages {
+		if m.Role == "tool" {
+			return true
+		}
+	}
+	return false
 }

@@ -893,7 +893,7 @@ export function createMockApi(): MockApi {
       }
       // The library off means no tools, whatever else was asked for.
       const tools = body.mode === 'off' ? [] : Array.isArray(body.tools) ? (body.tools as ToolName[]) : undefined;
-      const { answer } = ask.startAnswer(session, content, body.think !== false, tools, body.mode as string | undefined);
+      const { answer } = ask.startAnswer(session, content, body.think === true, tools, body.mode as string | undefined);
       writeSse(req, res, answer, 0);
       return true;
     }
