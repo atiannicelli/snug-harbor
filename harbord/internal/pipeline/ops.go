@@ -165,7 +165,7 @@ func (p *Pipeline) runMove(h *handle) error {
 	err = p.phase(h, model.PhaseDownload, gateLocal, func() error {
 		_ = os.RemoveAll(staging)
 		if err := os.MkdirAll(staging, 0o755); err != nil {
-			return err
+			return dockWriteError(dstRoot, err)
 		}
 		return copyTree(ctx, src, staging, p.progress(h, model.PhaseDownload))
 	})

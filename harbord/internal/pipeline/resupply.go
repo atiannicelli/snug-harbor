@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"syscall"
 	"time"
 
 	"github.com/atiannicelli/snug-harbor/harbord/internal/core"
@@ -344,6 +345,15 @@ func (p *Pipeline) runResupply(h *handle) error {
 	}
 	staging := p.stagingDir(root, h.doc.ID)
 	env := p.env(staging + ".work")
+	// Fail fast, before the network check, if macOS won't let harbord write to the dock
+	// (Full Disk Access lost after an app update is the usual cause: mkdir returns EPERM
+	// even though the folder's ownership and mode look right).
+	if err := os.MkdirAll(staging, 0o755); err != nil {
+		return dockWriteError(root, err)
+	}
+	if err := os.MkdirAll(env.WorkDir, 0o755); err != nil {
+		return dockWriteError(root, err)
+	}
 
 	jobID := h.doc.ID
 	if _, err := p.UpdateEntry(ctx, e.ID, func(x *model.StoreEntry) error {
@@ -409,10 +419,10 @@ func (p *Pipeline) runResupply(h *handle) error {
 	// download
 	err = p.phase(h, model.PhaseDownload, gateNetwork, func() error {
 		if err := os.MkdirAll(staging, 0o755); err != nil {
-			return err
+			return dockWriteError(root, err)
 		}
 		if err := os.MkdirAll(env.WorkDir, 0o755); err != nil {
-			return err
+			return dockWriteError(root, err)
 		}
 		if err := p.download(h, adapter, env, req, v, staging); err != nil {
 			return err
@@ -796,4 +806,24 @@ func inventoryEntry(storeID string, it *manifest.Supply, n served, files []docks
 		m.Path = "models"
 	}
 	return m
+}
+
+// dockWriteError turns a staging mkdir failure into an actionable problem. EPERM on an
+// external dock is macOS privacy protection (TCC), not ownership: BSD permissions and
+// ACLs fail with EACCES. The grant is tied to the app's code signature, so an update
+// (especially an ad-hoc signed local build) can silently revoke it.
+func dockWriteError(root string, err error) error {
+	switch {
+	case errors.Is(err, syscall.EPERM):
+		return problem.Conflict("dock_not_writable",
+			"macOS won't let Snug Harbor write to "+root+" ("+err.Error()+"). "+
+				"Turn Snug Harbor off and back on in System Settings › Privacy & Security › "+
+				"Full Disk Access (remove and re-add it if that doesn't take), restart Snug Harbor, then resupply again.")
+	case errors.Is(err, os.ErrPermission):
+		return problem.Conflict("dock_not_writable",
+			"Snug Harbor can't write to "+root+" ("+err.Error()+"). "+
+				"The staging folder may be owned by another account; re-adopt the drive in Storage so harbor-helper can repair ownership.")
+	default:
+		return err
+	}
 }

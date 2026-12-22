@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -1665,5 +1666,19 @@ func TestFilesHelpers(t *testing.T) {
 	}
 	if err := moveInto(src, moved); err == nil {
 		t.Error("move onto an existing folder succeeded")
+	}
+}
+
+func TestDockWriteError(t *testing.T) {
+	eperm := &os.PathError{Op: "mkdir", Path: "/Volumes/External/SnugHarbor/staging/job_x", Err: syscall.EPERM}
+	err := dockWriteError("/Volumes/External/SnugHarbor", eperm)
+	var pe *problem.Error
+	if !errors.As(err, &pe) || pe.Code != "dock_not_writable" || !strings.Contains(pe.Detail, "Full Disk Access") {
+		t.Fatalf("EPERM: %v", err)
+	}
+	eacces := &os.PathError{Op: "mkdir", Path: "/Volumes/External/SnugHarbor/staging/job_x", Err: syscall.EACCES}
+	err = dockWriteError("/Volumes/External/SnugHarbor", eacces)
+	if !errors.As(err, &pe) || !strings.Contains(pe.Detail, "owned by another account") {
+		t.Fatalf("EACCES: %v", err)
 	}
 }

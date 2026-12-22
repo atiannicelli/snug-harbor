@@ -100,6 +100,7 @@ struct DockCard: View {
         case .unsupportedFilesystem: "\(dock.filesystem) can't hold Snug Harbor's files. Erase it as APFS in Disk Utility first."
         case .ownershipDisabled: "Ownership is ignored on this drive. Snug Harbor will turn it on when you use it."
         case .notPrepared: "Not prepared for Snug Harbor yet. Snug Harbor will prepare it when you use it."
+        case .notWritable: "Snug Harbor can't write to this drive. Turn Snug Harbor off and back on in System Settings › Privacy & Security › Full Disk Access, then restart Snug Harbor."
         case .readonly: "The drive is read-only."
         case .lowSpace: "Running low on space."
         case .slow: "This drive is slow; maps and search may be sluggish."

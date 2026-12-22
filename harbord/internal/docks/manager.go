@@ -268,7 +268,14 @@ func (m *Manager) viewLocked(r *Record) model.Dock {
 		prepared := prepared(in.Root)
 		v.Prepared = &prepared
 		if !prepared {
-			v.Issues = append(v.Issues, "not_prepared")
+			// A dock with an inventory was prepared once; if the write probe now fails,
+			// macOS has likely revoked Full Disk Access (e.g. after an app update),
+			// which is a different fix from first-time preparation.
+			if _, err := os.Stat(InventoryPath(in.Root)); err == nil {
+				v.Issues = append(v.Issues, "not_writable")
+			} else {
+				v.Issues = append(v.Issues, "not_prepared")
+			}
 		}
 	}
 	switch v.Filesystem {

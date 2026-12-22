@@ -59,6 +59,7 @@ var titles = map[string]string{
 	"job_already_running":      "Job already running",
 	"job_finished":             "Job finished",
 	"dock_not_prepared":        "Dock not prepared",
+	"dock_not_writable":        "Dock not writable",
 	"dock_in_use":              "Dock in use",
 	"dock_offline":             "Dock offline",
 	"cargo_in_use":             "Item in use",
