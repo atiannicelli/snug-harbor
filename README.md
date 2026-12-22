@@ -59,7 +59,7 @@ DailyMed, USDA FoodData Central, Standard Ebooks, Meshtastic firmware, Argos Tra
 | [`app/`](app/README.md) | The SwiftUI menu-bar app, the root helper and a mock admin API |
 | [`packaging/`](packaging/README.md) | Bundling, signing, the DMG, Sparkle, Homebrew and the signed manifest on GitHub Pages |
 | [`api/`](api/README.md) | OpenAPI contracts for the admin and portal APIs |
-| [`catalog/`](docs/manifest.md) | The content manifest: schemas, `items/*.yaml`, `loadouts/*.yaml`, `regions.json` and the manifest public key |
+| [`catalog/`](docs/manifest.md) | The content manifest: schemas, `items/*.yaml`, `kits/*.yaml`, `regions.json` and the manifest public key |
 | [`docs/`](#documentation) | Product, architecture, manifest and server-setup documents |
 | `scripts/` | `validate_manifest.py` and `generate_notices.py` |
 | [`Makefile`](Makefile) | Builds everything into a DMG; see [packaging/README.md](packaging/README.md) |
