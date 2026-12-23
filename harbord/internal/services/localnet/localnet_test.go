@@ -111,7 +111,7 @@ func TestRenderAdGuardRejectsBadInput(t *testing.T) {
 
 func TestRenderCaddyfile(t *testing.T) {
 	body, err := RenderCaddyfile(CaddyConfig{
-		StorageDir: "/var/caddy/storage", HTTPSPort: 443, FrontAddr: "127.0.0.1:8709",
+		StorageDir: "/var/caddy/storage", CADir: "/var/caddy/ca", HTTPSPort: 443, FrontAddr: "127.0.0.1:8709",
 		IPs: []netip.Addr{netip.MustParseAddr("192.168.1.20"), netip.MustParseAddr("192.168.1.20")},
 	})
 	if err != nil {
@@ -121,6 +121,8 @@ func TestRenderCaddyfile(t *testing.T) {
 	for _, want := range []string{
 		"admin off", "local_certs", "skip_install_trust", "auto_https disable_redirects", "https_port 443",
 		`storage file_system "/var/caddy/storage"`, "tls internal", "reverse_proxy 127.0.0.1:8709",
+		"pki {", "ca local {", `cert "/var/caddy/ca/root.crt"`, `key "/var/caddy/ca/root.key"`,
+		`cert "/var/caddy/ca/intermediate.crt"`, `key "/var/caddy/ca/intermediate.key"`,
 		"https://harbor.local", "https://snugharbor.home.arpa", "https://snugharbor.local", "https://192.168.1.20",
 	} {
 		if !strings.Contains(s, want) {
@@ -133,13 +135,15 @@ func TestRenderCaddyfile(t *testing.T) {
 }
 
 func TestRenderCaddyfileRejectsInjection(t *testing.T) {
-	base := CaddyConfig{StorageDir: "/s", HTTPSPort: 443, FrontAddr: "127.0.0.1:8709"}
+	base := CaddyConfig{StorageDir: "/s", CADir: "/s/ca", HTTPSPort: 443, FrontAddr: "127.0.0.1:8709"}
 	for name, c := range map[string]CaddyConfig{
 		"name":    {Names: []string{"evil.local {\n\tfile_server"}},
 		"storage": {StorageDir: "/s\"\n}\nhttp://x {"},
 		"empty":   {StorageDir: ""},
 		"front":   {FrontAddr: "localhost"},
 		"port":    {HTTPSPort: 70000},
+		"ca":      {CADir: "/s/ca\"\n}\nhttp://x {"},
+		"no ca":   {CADir: ""},
 	} {
 		m := base
 		if c.Names != nil {
@@ -147,6 +151,9 @@ func TestRenderCaddyfileRejectsInjection(t *testing.T) {
 		}
 		if c.StorageDir != "" || name == "empty" {
 			m.StorageDir = c.StorageDir
+		}
+		if c.CADir != "" || name == "no ca" {
+			m.CADir = c.CADir
 		}
 		if c.FrontAddr != "" {
 			m.FrontAddr = c.FrontAddr

@@ -15,7 +15,7 @@ function Steps({ children }: { children: ComponentChildren }) {
 
 function Platforms({ info, current }: { info: TrustInfo; current: Platform }) {
   const open = (p: Platform) => (current === p ? true : undefined);
-  const name = info.certificate?.subject ?? 'Caddy Local Authority';
+  const name = info.certificate?.subject ?? 'Snug Harbor Local Root CA';
   return (
     <section class="section" aria-labelledby="install-steps">
       <h2 id="install-steps">Install it on each device</h2>
@@ -165,9 +165,17 @@ function Ready({ info }: { info: TrustInfo }) {
           </dl>
         )}
         <p class="small">
-          Only install a certificate you downloaded from your own Snug Harbor. Once installed, this Mac can vouch for any
-          website to that device, so never install one from a page you don't recognise. The Snug Harbor app on the Mac shows
-          the same fingerprint; compare them if you want to be sure.
+          Only install a certificate you downloaded from your own Snug Harbor, and never one from a page you don't
+          recognise. This certificate is limited to local names — addresses ending in <span class="mono">.local</span> or{' '}
+          <span class="mono">.home.arpa</span>, and private network addresses — so it cannot vouch for public websites
+          such as your bank. The Snug Harbor app on the Mac shows the same fingerprint; compare them if you want to be
+          sure.
+        </p>
+        <p class="small">
+          Installed a Snug Harbor certificate before? This one replaces it, and the old one no longer works: install
+          this certificate on each device again (on iPhone and iPad, turn trust on for it again in Certificate Trust
+          Settings), then remove the old one — look for <strong>Caddy Local Authority</strong> in the device's
+          certificate or profile settings. Until you do, that device shows a warning again.
         </p>
       </section>
 

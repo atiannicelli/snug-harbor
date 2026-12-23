@@ -151,9 +151,15 @@ Then, on each phone, tablet and computer that should open `https://snugharbor.ho
 Sharing page) and follow the steps for the device. Android TV and Google TV can't install certificates; use the plain
 `http://` address there.
 
-The certificate authority's keys live in `/Library/Application Support/SnugHarbor/caddy/storage`. Don't copy that folder:
-anyone who has the keys can vouch for any website to the devices that trust it. If you lose it, Snug Harbor makes a new
-authority and each device needs the new certificate.
+The certificate authority's keys live in `/Library/Application Support/SnugHarbor/caddy/ca`. Don't copy that folder.
+The certificate is limited to local names (ending in `.local` or `.home.arpa`) and private network addresses, so it
+cannot vouch for public websites, but anyone who has the keys can still vouch for local names to the devices that
+trust it. If you lose the folder, Snug Harbor stops serving HTTPS rather than silently making a new authority;
+delete the whole `ca` folder to start again, and each device then needs the new certificate.
+
+If you installed the certificate from an earlier version of Snug Harbor, install the new one on each device again
+and remove the old one (look for **Caddy Local Authority** in the device's certificate or profile settings). The
+new certificate is the limited one described above; the old one was not, which is why it is replaced.
 
 #### Test it on your router
 

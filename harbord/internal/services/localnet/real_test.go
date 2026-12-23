@@ -137,9 +137,16 @@ func TestRealCaddyServesTrustedHTTPS(t *testing.T) {
 	go backend.Serve(bl)
 	t.Cleanup(func() { backend.Close() })
 
+	// harbord's constrained authority, as in production. The address is a private one: the constraints
+	// deliberately do not cover loopback, so a certificate for 127.0.0.1 would not verify.
+	caDir := filepath.Join(dir, "ca")
+	if _, err := ensureCA(caDir, time.Now()); err != nil {
+		t.Fatal(err)
+	}
 	httpsPort := freePort(t)
 	body, err := RenderCaddyfile(CaddyConfig{
-		StorageDir: storage, HTTPSPort: httpsPort, FrontAddr: bl.Addr().String(), IPs: []netip.Addr{netip.MustParseAddr("127.0.0.1")},
+		StorageDir: storage, CADir: caDir, HTTPSPort: httpsPort, FrontAddr: bl.Addr().String(),
+		IPs: []netip.Addr{netip.MustParseAddr("192.168.1.20")},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -151,9 +158,7 @@ func TestRealCaddyServesTrustedHTTPS(t *testing.T) {
 	start(t, dir, bin, []string{"XDG_DATA_HOME=" + storage, "XDG_CONFIG_HOME=" + filepath.Join(dir, "config")},
 		"run", "--config", path, "--adapter", "caddyfile")
 
-	rootPath := filepath.Join(storage, "pki", "authorities", "local", "root.crt")
-	waitFor(t, "the root certificate", func() error { _, err := ReadRoot(rootPath); return err })
-	root, err := ReadRoot(rootPath)
+	root, err := ReadRoot(caFiles(caDir).rootCert)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +167,7 @@ func TestRealCaddyServesTrustedHTTPS(t *testing.T) {
 		t.Fatal("root PEM not accepted")
 	}
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(httpsPort))
-	for _, name := range append(Names(), "127.0.0.1") {
+	for _, name := range append(Names(), "192.168.1.20") {
 		client := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{RootCAs: pool, ServerName: name},
 			DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
