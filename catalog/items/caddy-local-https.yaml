@@ -48,6 +48,8 @@ storage:
   dir: runtimes
 notes: >-
   Pinned in the catalog, so a catalog update is what moves Caddy to a new version. It runs only while LAN sharing is on.
-  It makes a private certificate authority the first time it starts and keeps its keys on this Mac, in Snug Harbor's
-  state folder. Devices trust HTTPS here only after you install that authority's certificate from the trust page; anyone
-  who gets the keys could impersonate any website to those devices, so don't copy that folder.
+  Snug Harbor makes a private certificate authority for it and keeps its keys on this Mac, in Snug Harbor's state
+  folder. The authority is limited to local names (ending in .local or .home.arpa) and private network addresses, so it
+  cannot vouch for public websites. Devices trust HTTPS here only after you install that authority's certificate from
+  the trust page; anyone who gets the keys could still impersonate local names to those devices, so don't copy that
+  folder.

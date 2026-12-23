@@ -805,7 +805,7 @@ export function trustInfo(kind: MockState['trust']) {
     certificate: ready
       ? {
           fingerprint_sha256: '6B:1E:0A:44:C2:9D:57:F3:AA:10:38:E5:7C:92:0D:B4:61:2F:8E:D7:43:19:B0:5A:C6:E1:72:3D:94:08:AF:55',
-          subject: 'Caddy Local Authority - 2026 ECC Root',
+          subject: 'Snug Harbor Local Root CA',
           not_before: '2026-12-22T09:00:00Z',
           not_after: '2036-10-30T09:00:00Z',
         }
