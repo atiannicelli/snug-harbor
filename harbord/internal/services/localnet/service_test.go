@@ -100,6 +100,14 @@ func TestServicesRunOnlyWhileSharingAndFollowTheAddress(t *testing.T) {
 	if err != nil || !strings.Contains(string(cf), "https://192.168.1.20") || !strings.Contains(string(cf), "https://snugharbor.home.arpa") {
 		t.Fatalf("Caddyfile: %v\n%s", err, cf)
 	}
+	// The Caddyfile hands Caddy harbord's constrained authority, and the root is there for the trust page.
+	if !strings.Contains(string(cf), "pki {") || !strings.Contains(string(cf), r.caddy.RootPath()) {
+		t.Errorf("Caddyfile does not supply the constrained authority:\n%s", cf)
+	}
+	root, err := r.caddy.Root()
+	if err != nil || root.Subject != caRootName {
+		t.Fatalf("root: %+v, %v", root, err)
+	}
 	for _, p := range []*supervisor.Process{r.adguard.Process(), r.caddy.Process()} {
 		if st := p.Status(); st.State == supervisor.Stopped || st.State == supervisor.Unavailable {
 			t.Errorf("%s with sharing on: %s", p.ID(), st.State)
@@ -178,17 +186,12 @@ func TestReportersMatchTheContracts(t *testing.T) {
 		t.Errorf("LanNames: %v", err)
 	}
 
-	// Stowed and running, with a certificate on disk.
+	// Stowed: activating makes the constrained authority, so the root downloads even before sharing is on.
 	if err := r.caddy.Activate(context.Background(), stowed(t, "caddy")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Dir(r.caddy.RootPath()), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	src := testRootCert(t, t.TempDir(), true)
-	raw, _ := os.ReadFile(src)
-	if err := os.WriteFile(r.caddy.RootPath(), raw, 0o600); err != nil {
-		t.Fatal(err)
+	if want := filepath.Join(r.cfg.CaddyDir(), "ca", "root.crt"); r.caddy.RootPath() != want {
+		t.Errorf("root path %s, want %s", r.caddy.RootPath(), want)
 	}
 	r.adguard.Follow(true, netip.MustParseAddr("192.168.1.20"))
 	trust = r.rep.Trust()

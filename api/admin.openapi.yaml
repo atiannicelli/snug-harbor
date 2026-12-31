@@ -4067,7 +4067,7 @@ components:
           type: string
         subject:
           type: string
-          examples: [Caddy Local Authority - 2026 ECC Root]
+          examples: [Snug Harbor Local Root CA]
         not_before:
           type: string
           format: date-time

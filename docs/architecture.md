@@ -747,11 +747,20 @@ router doesn't need the Mac to be up for the rest of the house's internet, the h
 **Bonjour names.** A second advertiser publishes `snugharbor.local` beside `harbor.local`, with address records only
 (no second `_http._tcp` entry). If the user names the Mac `snugharbor`, the alias is skipped.
 
-**HTTPS.** Caddy, a stowed runtime (`caddy-local-https`), terminates TLS on port 443 while sharing is on. It makes a
-local certificate authority the first time it starts, keeps the keys in `<state>/caddy/storage` (owned by `_harbor`,
-mode 0700) and issues certificates for `snugharbor.home.arpa`, `snugharbor.local`, `harbor.local` and the Mac's address.
-It never touches port 80 (the gateway owns it) and never installs its root in the keychain. Devices trust it only after
-the user installs the root certificate from the trust page.
+**HTTPS.** Caddy, a stowed runtime (`caddy-local-https`), terminates TLS on port 443 while sharing is on and issues
+certificates for `snugharbor.home.arpa`, `snugharbor.local`, `harbor.local` and the Mac's address. The certificate
+authority is harbord's, not Caddy's: harbord makes a root and an intermediate under `<state>/caddy/ca` (owned by
+`_harbor`, folder mode 0700, files 0600) the first time the runtime is active and hands both to Caddy in the
+Caddyfile's `pki` block, so Caddy generates no authority of its own. Both certificates carry critical name
+constraints — DNS names only under `.local` and `.home.arpa`, addresses only in the private IPv4 ranges and the
+IPv6 unique-local and link-local ranges — and path lengths of 1 (root) and 0 (intermediate), so a device that
+installs the root is not trusting the Mac for public websites, and copied keys cannot impersonate one. Loopback
+and `localhost` are deliberately not permitted: no site uses them, and adding them later means a new root every
+device installs again. Caddy does not renew a supplied intermediate, so harbord reissues it from the root before
+its five years run out; the root lasts ten years and never changes under a device. A root that is corrupt,
+expired or unconstrained is an error, never a silent replacement. Caddy never touches port 80 (the gateway owns
+it) and never installs the root in the keychain. Devices trust it only after the user installs the root
+certificate from the trust page.
 
 Caddy proxies to a *front* listener of the gateway on `127.0.0.1:8709`. The gateway never trusts forwarding headers on
 its own ports, because a loopback peer there is the Mac itself and gets full access. Caddy also connects from loopback,
@@ -764,8 +773,10 @@ The **trust page** (`/#/trust`, linked from Sources and from the Sharing page in
 works before anything is trusted. It offers the root certificate as a PEM `.crt` (`/trust/snug-harbor-root.crt`) and as an
 Apple profile (`/trust/snug-harbor.mobileconfig`, with identifiers derived from the certificate so reinstalling replaces
 it), shows the fingerprint, and gives the steps for iPhone, Mac, Android and Windows. Only the public certificate is
-served. The root has no name constraints: whoever holds the keys on the Mac could vouch for any site to a device that
-trusts it. The keys should not be copied.
+served. Installs that still have the unconstrained authority Caddy used to make are migrated on first run: a new
+constrained root is made, Caddy's cached site certificates and the old authority's keys are deleted, and each
+device must install the new root and remove the old one (the trust page says so). The keys should still not be
+copied: whoever holds them can vouch for local names and addresses to a device that trusts the root.
 
 **Plain HTTP.** The gateway still serves plain `http://` on port 80, for devices that haven't installed the certificate,
 for the Jellyfin and Immich apps, and for the Mac itself. Browsers share location only with pages served over HTTPS (or
