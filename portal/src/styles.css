@@ -200,7 +200,6 @@ h1:focus {
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  background: var(--wood) var(--wood-plain);
 }
 
 .table::after {
@@ -214,10 +213,9 @@ h1:focus {
   position: absolute;
   inset: var(--header-h) 0 0;
   background:
-    linear-gradient(90deg, transparent, var(--veil) 70px calc(100% - 70px), transparent) center / calc(100% + 140px) 100% no-repeat
-      content-box,
-    var(--chart) center / max(2000px, 100%) auto no-repeat content-box,
-    linear-gradient(var(--bg), var(--bg));
+    linear-gradient(90deg, transparent, var(--veil) 70px calc(100% - 70px), transparent) center / calc(100% + 140px) 100%
+      no-repeat,
+    var(--chart) center / max(2000px, 100%) auto no-repeat var(--bg);
 }
 
 .table-dividers,
@@ -228,34 +226,13 @@ h1:focus {
 }
 
 @media (min-width: 900px) {
-  /* The chart's printed edge: alternate dark and light minutes of latitude and longitude. */
   .table-chart {
-    background-size: calc(var(--content-w) + 160px) 100%, max(2000px, 100%) auto, auto;
-  }
-
-  .table:not(.table-full) .table-chart {
-    --minutes: var(--muted) 0 28px, transparent 28px 56px;
-    inset: calc(var(--header-h) + 18px) 24px 20px;
-    padding: 17px;
-    box-shadow: 0 2px 3px rgb(0 0 0 / 0.35), 0 10px 26px rgb(0 0 0 / 0.35);
-  }
-
-  .table:not(.table-full) .table-chart::before {
-    content: '';
-    position: absolute;
-    inset: 9px;
-    border: 1px solid var(--muted);
-    background:
-      repeating-linear-gradient(90deg, var(--minutes)) top / 100% 5px no-repeat,
-      repeating-linear-gradient(90deg, var(--minutes)) bottom / 100% 5px no-repeat,
-      repeating-linear-gradient(var(--minutes)) left / 5px 100% no-repeat,
-      repeating-linear-gradient(var(--minutes)) right / 5px 100% no-repeat;
-    opacity: 0.75;
+    background-size: calc(var(--content-w) + 160px) 100%, max(2000px, 100%) auto;
   }
 }
 
 @media (min-width: 1360px) {
-  .table:not(.table-full) .table-dividers {
+  .table-dividers {
     display: block;
     top: calc(var(--header-h) + 44px);
     right: calc((100vw - var(--content-w)) / 4 - 58px);
@@ -263,7 +240,7 @@ h1:focus {
     transform: rotate(16deg);
   }
 
-  .table:not(.table-full) .table-rule {
+  .table-rule {
     display: block;
     bottom: 150px;
     left: calc((100vw - var(--content-w)) / 4 - 168px);
@@ -423,8 +400,8 @@ h1:focus {
 
 @media (min-width: 900px) {
   .main:not(.main-full) {
-    padding-top: 48px;
-    padding-bottom: 72px;
+    padding-top: 32px;
+    padding-bottom: 56px;
   }
 }
 

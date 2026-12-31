@@ -1,11 +1,19 @@
 /**
- * The navigator's table behind every page: wood, a chart spread on it, and dividers and a parallel rule at its edge.
- * `full` is for pages that fill the screen, where the chart runs to the edges.
+ * The navigator's table behind every page: a chart spread from edge to edge, with dividers and a parallel rule lying on
+ * it. `bare` leaves the instruments out, for pages that fill the screen.
  */
-export function ChartTable({ full }: { full: boolean }) {
+export function ChartTable({ bare }: { bare: boolean }) {
   return (
-    <div class={full ? 'table table-full' : 'table'} aria-hidden="true">
+    <div class="table" aria-hidden="true">
       <div class="table-chart" />
+      {!bare && <Instruments />}
+    </div>
+  );
+}
+
+function Instruments() {
+  return (
+    <>
       <svg class="table-dividers" viewBox="0 0 120 330" focusable="false">
         <defs>
           <linearGradient id="table-brass" x1="0" x2="1">
@@ -51,6 +59,6 @@ export function ChartTable({ full }: { full: boolean }) {
           <circle cx="332" cy="89" r="3" />
         </g>
       </svg>
-    </div>
+    </>
   );
 }

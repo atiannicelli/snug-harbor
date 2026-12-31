@@ -206,7 +206,7 @@ function Shell() {
   const full = FULL_BLEED.has(route.path);
   return (
     <div class="app">
-      <ChartTable full={full} />
+      <ChartTable bare={full} />
       <a class="skip-link" href="#main" onClick={(e) => {
         e.preventDefault();
         mainRef.current?.focus();
