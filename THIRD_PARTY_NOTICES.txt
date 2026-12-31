@@ -743,8 +743,8 @@ https://pkg.go.dev/github.com/oklog/ulid/v2@v2.1.2
    limitations under the License.
 
 ================================================================================
-github.com/paulmach/orb v0.14.0
-https://pkg.go.dev/github.com/paulmach/orb@v0.14.0
+github.com/paulmach/orb v0.15.0
+https://pkg.go.dev/github.com/paulmach/orb@v0.15.0
 --------------------------------------------------------------------------------
 The MIT License (MIT)
 
@@ -4066,7 +4066,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ================================================================================
-@maplibre/maplibre-gl-style-spec 27.5.0 (ISC)
+@maplibre/maplibre-gl-style-spec 27.7.0 (ISC)
 https://github.com/maplibre/maplibre-style-spec
 --------------------------------------------------------------------------------
 Copyright (c) 2020, MapLibre contributors
@@ -4187,7 +4187,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ================================================================================
-@maplibre/mlt 1.4.0 ((MIT OR Apache-2.0))
+@maplibre/mlt 1.6.1 ((MIT OR Apache-2.0))
 https://github.com/maplibre/maplibre-tile-spec
 --------------------------------------------------------------------------------
 ===== MIT License =====
@@ -4423,7 +4423,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ================================================================================
-@maplibre/vt-pbf 4.3.3 (MIT)
+@maplibre/vt-pbf 4.3.5 (MIT)
 https://github.com/maplibre/vt-pbf
 --------------------------------------------------------------------------------
 The MIT License (MIT)
@@ -4510,7 +4510,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-dompurify 3.5.1 ((MPL-2.0 OR Apache-2.0))
+dompurify 3.5.2 ((MPL-2.0 OR Apache-2.0))
 https://github.com/cure53/DOMPurify
 --------------------------------------------------------------------------------
                                  Apache License
@@ -5090,7 +5090,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 ================================================================================
-earcut 3.2.4 (ISC)
+earcut 3.3.0 (ISC)
 https://github.com/mapbox/earcut
 --------------------------------------------------------------------------------
 ISC License
@@ -5206,7 +5206,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ================================================================================
-maplibre-gl 6.22.0 (BSD-3-Clause)
+maplibre-gl 6.23.1 (BSD-3-Clause)
 https://github.com/maplibre/maplibre-gl-js
 --------------------------------------------------------------------------------
 Copyright (c) 2023, MapLibre contributors
@@ -5327,7 +5327,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ================================================================================
-marked 18.4.2 (MIT)
+marked 18.4.4 (MIT)
 https://github.com/markedjs/marked
 --------------------------------------------------------------------------------
 # License information
@@ -5667,7 +5667,7 @@ SOFTWARE.
 
 
 ================================================================================
-Sparkle 2.11.0
+Sparkle 2.11.1
 https://github.com/sparkle-project/Sparkle
 --------------------------------------------------------------------------------
 Copyright (c) 2006-2013 Andy Matuschak.
