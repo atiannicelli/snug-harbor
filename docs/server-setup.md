@@ -40,11 +40,15 @@ and 8 TB for Ark. Stow plan shows exactly what your selection needs before anyth
 
 ## Install Snug Harbor
 
-1. Install Snug Harbor from the DMG (drag it to Applications), or with Homebrew:
+1. Install Snug Harbor from the DMG on the [releases page](https://github.com/atiannicelli/snug-harbor/releases) (drag it
+   to Applications), or with Homebrew:
 
    ```sh
-   brew install --cask resupply
+   brew install --cask atiannicelli/snug-harbor/snug-harbor
    ```
+
+   Both need the first signed release, which isn't out yet. Until then, [build from
+   source](../README.md#build-from-source).
 
 2. Open Snug Harbor. It appears in the menu bar.
 3. When macOS asks, allow Snug Harbor's background item in **System Settings > General > Login Items & Extensions >

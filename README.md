@@ -12,8 +12,21 @@ it on when it detects an outage on your home network. Every phone, tablet and la
 search the library, read maps, find the nearest pharmacy or shelter, or ask the AI. None of it needs the internet once
 stowing has finished.
 
+<p align="center">
+  <img src="site/images/phone-home.png" width="30%" alt="The portal's home page on a phone, saying the internet is down and everything below still works">
+  <img src="site/images/phone-ask.png" width="30%" alt="An answer about treating hypothermia, with numbered links to the articles it used">
+  <img src="site/images/phone-maps.png" width="30%" alt="An offline street map with a list of the nearest pharmacies">
+</p>
+
+<p align="center">
+  <img src="site/images/mac-loadout.png" width="75%" alt="The setup assistant on a Mac, offering loadouts for drives from 128 GB to 8 TB">
+</p>
+
+<p align="center"><em>The screens show sample data.</em></p>
+
 > **Status: pre-alpha.** There's no signed or notarized release yet, but you can [build Snug Harbor from
-> source](#build-from-source).
+> source](#build-from-source). To hear when it's out, choose **Watch > Custom > Releases** on GitHub. Questions and ideas
+> are welcome in [Discussions](https://github.com/atiannicelli/snug-harbor/discussions).
 
 ## How it works
 
@@ -61,6 +74,7 @@ DailyMed, USDA FoodData Central, Standard Ebooks, Meshtastic firmware, Argos Tra
 | [`api/`](api/README.md) | OpenAPI contracts for the admin and portal APIs |
 | [`catalog/`](docs/catalog.md) | The content catalog: schemas, `items/*.yaml`, `kits/*.yaml`, `regions.json` and the catalog public key |
 | [`docs/`](#documentation) | Product, architecture, catalog and server-setup documents |
+| [`site/`](site/index.html) | The landing page and its screenshots, published to GitHub Pages |
 | `scripts/` | `validate_catalog.py` and `generate_notices.py` |
 | [`Makefile`](Makefile) | Builds everything into a DMG; see [packaging/README.md](packaging/README.md) |
 | [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt) | Licences of the software Snug Harbor ships |
@@ -85,7 +99,7 @@ variables and releasing.
 ## Requirements
 
 - A Mac with Apple silicon running macOS 26 or later, ideally one that can stay on all the time
-- Enough storage for what you choose: from about 60 GB for the smallest loadout to several terabytes
+- Enough storage for what you choose: from about 56 GB for the smallest loadout to several terabytes
 - 16 GB of memory or more for the AI assistant
 
 ## Contributing

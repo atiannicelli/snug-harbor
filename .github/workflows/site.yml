@@ -1,0 +1,30 @@
+name: site
+
+# Publishes the landing page in site/ to the root of gh-pages. The catalog and the appcast live on the same branch, and
+# publish-pages.sh leaves them alone.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish the landing page
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: packaging/scripts/publish-pages.sh site . "Publish site from ${GITHUB_SHA::7}"

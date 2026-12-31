@@ -130,9 +130,14 @@ it, because `harbord` fetches `regions.json` only when `catalog.json` changes. T
 file unless the committed box-only `catalog/regions.json` has a newer release, so a manifest edit doesn't drop the
 polygons. Dispatch with `force` to rebuild the same release.
 
-GitHub Pages serves the `gh-pages` branch, which all three workflows write to:
+[`.github/workflows/site.yml`](../.github/workflows/site.yml) publishes the landing page in `site/` on every merge to `main`
+that touches it. Its download button stays a link to GitHub until the first stable release, then points at that release's
+DMG by itself.
+
+GitHub Pages serves the `gh-pages` branch, which all four workflows write to:
 
 ```text
+index.html, images/         the landing page
 appcast.xml                 the Sparkle feed (SUFeedURL)
 catalog/v1/catalog.json     and catalog.json.minisig, regions.json, regions.json.minisig
 ```
@@ -160,9 +165,9 @@ catalog/v1/catalog.json     and catalog.json.minisig, regions.json, regions.json
    with the new key.
 5. **GitHub Pages.** Done. Pages serves `gh-pages` from `/ (root)`, which already holds the signed manifest under
    `catalog/v1/` and a `.nojekyll`.
-6. **Homebrew tap.** Create `atiannicelli/homebrew-snug-harbor` with a `Casks/` folder, and a fine-grained token with
-   Contents read and write on that repository only. Then `brew install --cask atiannicelli/snug-harbor/snug-harbor` works.
-   Getting into homebrew/cask itself, for a plain `brew install --cask resupply`, is a separate submission once the app
+6. **Homebrew tap.** `atiannicelli/homebrew-snug-harbor` exists, with an empty `Casks/` folder. Create a fine-grained token
+   with Contents read and write on that repository only. Then `brew install --cask atiannicelli/snug-harbor/snug-harbor` works.
+   Getting into homebrew/cask itself, for a plain `brew install --cask snug-harbor`, is a separate submission once the app
    is notable enough.
 7. Add the secrets and variables below under Settings → Secrets and variables → Actions.
 
