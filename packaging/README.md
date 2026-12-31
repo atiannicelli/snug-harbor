@@ -137,7 +137,7 @@ DMG by itself.
 GitHub Pages serves the `gh-pages` branch, which all four workflows write to:
 
 ```text
-index.html, images/         the landing page
+index.html, images/, fonts/ the landing page
 appcast.xml                 the Sparkle feed (SUFeedURL)
 catalog/v1/catalog.json     and catalog.json.minisig, regions.json, regions.json.minisig
 ```

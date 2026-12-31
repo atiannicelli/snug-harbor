@@ -40,7 +40,7 @@ SWIFT_BUILD_ONLY = {
 }
 
 # devDependencies whose files Vite copies into the portal build.
-NPM_BUNDLED_ASSETS = ["@fontsource/noto-sans", "@mapbox/maki"]
+NPM_BUNDLED_ASSETS = ["@fontsource/libre-caslon-text", "@fontsource/noto-sans", "@mapbox/maki"]
 
 # Code copied into this repository, with the licence it carries.
 VENDORED = [

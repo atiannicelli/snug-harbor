@@ -4,13 +4,17 @@ test.beforeEach(async ({ page }) => {
   await resetMock(page);
 });
 
-test('home shows what is stowed cleanly', async ({ page }) => {
+test('home offers things to do, without the housekeeping', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'The internet is down' })).toBeVisible();
-  const stowed = page.getByRole('region', { name: "What's stowed" });
-  for (const name of ['Library', 'Maps', 'Ask', 'Files', 'Sources']) {
-    await expect(stowed.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
+  const activities = page.getByRole('region', { name: 'What would you like to do?' });
+  for (const name of ['Look something up', 'Find a place', 'Ask a question', 'Open a textbook']) {
+    await expect(activities.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
   }
+  await expect(activities.getByRole('link', { name: /Sources/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'See who made them' })).toHaveAttribute('href', '#/sources');
+  // What's on the drives, and how much, is for the Mac app.
+  await expect(page.getByRole('main')).not.toContainText(/stowed|on disk|\bitems\b/i);
   await expect(page.getByText('Coming later')).toHaveCount(0);
   await expectAccessible(page);
 });
@@ -33,6 +37,14 @@ test('home says so when the internet is back', async ({ page }) => {
   await resetMock(page, { connectivity: 'online' });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'The internet is up' })).toBeVisible();
+  await expect(page.locator('.barometer')).toHaveAttribute('data-state', 'online');
+});
+
+test('home reads well in dark mode', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'The internet is down' })).toBeVisible();
+  await expectAccessible(page);
 });
 
 test('search everything finds library pages and places', async ({ page }) => {

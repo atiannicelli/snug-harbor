@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 
 /** Outline icons on a 24 × 24 grid, drawn for Snug Harbor. */
 const PATHS = {
+  anchor: 'M12 3a2.2 2.2 0 1 0 0 4.4A2.2 2.2 0 0 0 12 3zM12 7.4V21M8 10.5h8M4 13.5c.4 4.6 3.8 7.5 8 7.5s7.6-2.9 8-7.5M4 13.5l-1.5 2.2M4 13.5l2.3 1.4M20 13.5l1.5 2.2M20 13.5l-2.3 1.4',
   home: 'M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9',
   library: 'M4 4.5h5a3 3 0 0 1 3 3V20a2.5 2.5 0 0 0-2.5-2.5H4zM20 4.5h-5a3 3 0 0 0-3 3V20a2.5 2.5 0 0 1 2.5-2.5H20z',
   map: 'M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20',

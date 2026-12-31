@@ -1,43 +1,42 @@
 import { useState } from 'preact/hooks';
 import type { Section, SectionId, Status } from '../api/types';
 import type { PageProps } from '../app';
+import { Barometer } from '../components/Barometer';
 import { Icon, type IconName } from '../components/Icon';
 import { QrCode } from '../components/QrCode';
 import { ErrorView, Loading } from '../components/States';
-import { formatBytes, formatDateTime, formatNumber, pluralize } from '../lib/format';
+import { formatDateTime } from '../lib/format';
 import { useDocumentTitle } from '../lib/hooks';
-import { appLink, navigate } from '../router';
+import { appLink, href, navigate } from '../router';
 import { useStatus } from '../status';
 
-const SECTION_INFO: Record<SectionId, { icon: IconName; blurb: string }> = {
-  library: { icon: 'library', blurb: 'Encyclopedias, manuals and guides' },
-  maps: { icon: 'map', blurb: 'Maps, places and nearest help' },
-  ask: { icon: 'ask', blurb: 'Ask the local AI' },
-  files: { icon: 'files', blurb: 'Textbooks and other downloads' },
-  sources: { icon: 'sources', blurb: 'Publishers and licences' },
-  learn: { icon: 'spark', blurb: 'Courses and exercises' },
-  media: { icon: 'play', blurb: 'Films, TV, music and audiobooks' },
-  photos: { icon: 'image', blurb: 'Your family’s photos and phone backups' },
-  apps: { icon: 'download', blurb: 'Offline apps for phones and laptops' },
-  tools: { icon: 'tool', blurb: 'Calculators and reference tools' },
+/** What each section is for, in the words of someone who wants to use it. Sources is credits, so it gets a link instead. */
+const ACTIVITIES: Partial<Record<SectionId, { icon: IconName; action: string; blurb: string }>> = {
+  library: { icon: 'library', action: 'Look something up', blurb: 'encyclopedias, manuals and guides' },
+  maps: { icon: 'map', action: 'Find a place', blurb: 'streets, addresses and nearby help' },
+  ask: { icon: 'ask', action: 'Ask a question', blurb: 'answers from the AI at home' },
+  media: { icon: 'play', action: 'Watch or listen', blurb: 'films, TV, music and audiobooks' },
+  photos: { icon: 'image', action: 'See the family photos', blurb: 'albums and phone backups' },
+  learn: { icon: 'spark', action: 'Take a course', blurb: 'lessons and exercises' },
+  files: { icon: 'files', action: 'Open a textbook', blurb: 'textbooks and other downloads' },
+  apps: { icon: 'download', action: 'Get offline apps', blurb: 'for phones and laptops' },
+  tools: { icon: 'tool', action: 'Work something out', blurb: 'calculators and reference tools' },
 };
 
-const ORDER: SectionId[] = ['library', 'learn', 'maps', 'ask', 'files', 'media', 'photos', 'sources', 'apps', 'tools'];
+const ORDER = Object.keys(ACTIVITIES) as SectionId[];
 
 function Hero({ status }: { status: Status }) {
   const { state } = status.connectivity;
   const online = state === 'online' || state === 'degraded';
   return (
     <section class="hero" data-state={state} aria-labelledby="hero-title">
-      <span class="hero-icon">
-        <Icon name={online ? 'wifi' : 'wifiOff'} size={26} />
-      </span>
+      <Barometer state={state} />
       <div>
         <h1 id="hero-title">{online ? 'The internet is up' : 'The internet is down'}</h1>
         <p>
           {online
-            ? 'Everything here is stowed on this Mac, so it keeps working if the internet goes down.'
-            : `Since ${formatDateTime(status.connectivity.since)}. Everything below still works from this Mac.`}
+            ? 'Everything here is kept at home, so it keeps working if the internet goes down.'
+            : `Since ${formatDateTime(status.connectivity.since)}. Everything below still works.`}
         </p>
       </div>
     </section>
@@ -73,42 +72,20 @@ function HomeSearch() {
   );
 }
 
-function SectionTile({ section }: { section: Section }) {
-  const info = SECTION_INFO[section.id];
-  const label =
-    section.id === 'sources'
-      ? pluralize(section.item_count, 'stowed item')
-      : section.id === 'learn'
-        ? pluralize(section.item_count, 'channel')
-        : section.id === 'ask' || section.id === 'media' || section.id === 'photos'
-          ? 'Ready'
-          : pluralize(section.item_count, 'item');
+function ActivityTile({ section }: { section: Section }) {
+  const { icon, action, blurb } = ACTIVITIES[section.id]!;
   return (
     <a class="tile" href={appLink(section.path)}>
-      <Icon name={info.icon} size={26} />
-      <span class="tile-title">{section.title}</span>
-      <span class="muted small">{info.blurb}</span>
-      <span class="small">{label}</span>
+      <span class="porthole">
+        <Icon name={icon} size={26} />
+      </span>
+      <span class="tile-body">
+        <span class="tile-title">{action}</span>
+        <span class="muted small">
+          <span class="tile-section">{section.title}</span>: {blurb}
+        </span>
+      </span>
     </a>
-  );
-}
-
-function Stores({ status }: { status: Status }) {
-  const { stores } = status;
-  return (
-    <section class="section card" aria-labelledby="stores-title">
-      <h2 id="stores-title">Stores</h2>
-      <dl class="stats">
-        <div class="stat">
-          <dt>Stowed items</dt>
-          <dd>{formatNumber(stores.entries)}</dd>
-        </div>
-        <div class="stat">
-          <dt>On disk</dt>
-          <dd>{formatBytes(stores.bytes)}</dd>
-        </div>
-      </dl>
-    </section>
   );
 }
 
@@ -148,28 +125,29 @@ export function Home(_: PageProps) {
     if (error) return <ErrorView error={error} retry={reload} title="Can't reach Snug Harbor" />;
     return <Loading />;
   }
-  const available = [...sections]
-    .filter((s) => s.available)
+  const activities = sections
+    .filter((s) => s.available && ACTIVITIES[s.id])
     .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
   return (
     <>
       <Hero status={status} />
       <HomeSearch />
-      {available.length > 0 && (
+      {activities.length > 0 && (
         <section class="section" aria-labelledby="sections-title">
-          <h2 id="sections-title">What's stowed</h2>
+          <h2 id="sections-title">What would you like to do?</h2>
           <div class="tiles">
-            {available.map((s) => (
-              <SectionTile key={s.id} section={s} />
+            {activities.map((s) => (
+              <ActivityTile key={s.id} section={s} />
             ))}
           </div>
         </section>
       )}
-      <Stores status={status} />
       <Share status={status} />
-      <p class="small muted section">
-        {status.hostname} · {status.timezone}
-      </p>
+      {sections.some((s) => s.id === 'sources' && s.available) && (
+        <p class="small muted section">
+          The library and maps come from open publishers. <a href={href('/sources')}>See who made them</a>.
+        </p>
+      )}
     </>
   );
 }

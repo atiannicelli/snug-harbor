@@ -13,9 +13,14 @@ search the library, read maps, find the nearest pharmacy or shelter, or ask the 
 stowing has finished.
 
 <p align="center">
-  <img src="site/images/phone-home.png" width="30%" alt="The portal's home page on a phone, saying the internet is down and everything below still works">
-  <img src="site/images/phone-ask.png" width="30%" alt="An answer about treating hypothermia, with numbered links to the articles it used">
-  <img src="site/images/phone-maps.png" width="30%" alt="An offline street map with a list of the nearest pharmacies">
+  <img src="site/images/desktop-home.webp" width="72%" alt="The portal's home page on a computer: a brass barometer pointing to stormy, and the words The internet is down">
+  <img src="site/images/phone-home.webp" width="20%" alt="The same home page on a phone">
+</p>
+
+<p align="center">
+  <img src="site/images/phone-library.webp" width="24%" alt="The library on a phone">
+  <img src="site/images/phone-ask.webp" width="24%" alt="An answer about treating hypothermia, with numbered links to the articles it used">
+  <img src="site/images/phone-maps.webp" width="24%" alt="An offline street map with a list of the nearest pharmacies">
 </p>
 
 <p align="center">

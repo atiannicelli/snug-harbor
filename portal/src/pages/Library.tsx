@@ -126,7 +126,7 @@ export function Library({ route }: PageProps) {
     <>
       <div class="page-header">
         <h1>Library</h1>
-        <p>Encyclopedias, medical references, manuals and guides, stored on this Mac.</p>
+        <p>Encyclopedias, medical references, manuals and guides.</p>
       </div>
       <LibrarySearchBox initial={q} lang={lang} books={books} onSearch={(next) => goToLibrarySearch(next, lang, books)} />
       <div class="filters">
@@ -166,7 +166,7 @@ export function Library({ route }: PageProps) {
       ) : !list.data ? (
         <Loading />
       ) : list.data.books.length === 0 ? (
-        <Empty>No books are stowed{lang ? ` in ${languageName(lang)}` : ''} yet.</Empty>
+        <Empty>There are no books{lang ? ` in ${languageName(lang)}` : ''} yet.</Empty>
       ) : (
         <section aria-labelledby="books-title">
           <h2 id="books-title">{pluralize(list.data.books.length, 'book')}</h2>
