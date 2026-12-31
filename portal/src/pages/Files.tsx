@@ -62,7 +62,7 @@ export function Files({ route }: PageProps) {
     <>
       <div class="page-header">
         <h1>Files</h1>
-        <p>Textbooks, manuals and other downloads stowed on this Mac. They open in your browser.</p>
+        <p>Textbooks, manuals and other downloads. They open in your browser.</p>
       </div>
       <form
         class="search-row"
@@ -99,7 +99,7 @@ export function Files({ route }: PageProps) {
       ) : !data ? (
         <Loading />
       ) : data.files.length === 0 ? (
-        <Empty>{q ? `No files match “${q}”.` : 'No files are stowed yet.'}</Empty>
+        <Empty>{q ? `No files match “${q}”.` : 'There are no files here yet.'}</Empty>
       ) : (
         <section aria-labelledby="files-title" aria-busy={loading}>
           <h2 id="files-title" class="small muted">

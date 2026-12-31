@@ -199,8 +199,8 @@ function Ready({ info }: { info: TrustInfo }) {
 
 const WAITING: Record<string, { title: string; text: string }> = {
   not_installed: {
-    title: "Secure connections aren't set up on this Mac",
-    text: 'Ask whoever looks after Snug Harbor to stow "Secure local web address (Caddy)" in the Snug Harbor app.',
+    title: "Secure connections aren't set up yet",
+    text: 'Ask whoever looks after Snug Harbor to add "Secure local web address (Caddy)" in the Snug Harbor app.',
   },
   starting: {
     title: 'The certificate is still being made',

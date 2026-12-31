@@ -316,7 +316,7 @@ export default function Maps({ route }: PageProps) {
     });
     map.on('moveend', () => updateCoverage(map));
     map.on('error', (e) => {
-      if ('sourceId' in e && e.sourceId) flash("Some map data couldn't be read from the stores.");
+      if ('sourceId' in e && e.sourceId) flash("Some map data couldn't be read.");
     });
 
     const clickable = () =>
@@ -390,8 +390,8 @@ export default function Maps({ route }: PageProps) {
     if (!covered && zoom > overviewMax + 1) {
       setCoverageNote(
         regions.length
-          ? "There's no detailed map stowed for this area, only the world overview."
-          : 'Only the world overview is stowed. Add a region in the Snug Harbor app for street detail.',
+          ? "There's no detailed map of this area, only the world overview."
+          : "There's only a world overview so far. Add a region in the Snug Harbor app for street detail.",
       );
     } else {
       setCoverageNote(null);
@@ -544,8 +544,7 @@ export default function Maps({ route }: PageProps) {
         <h1>Maps</h1>
         <Unavailable reason={data.reason} title="Maps aren't available">
           <p>
-            Choose a region and the world overview in the Snug Harbor app on the Mac, then resupply to bring the maps
-            here.
+            Choose a region and the world overview in the Snug Harbor app on the Mac to bring the maps here.
           </p>
         </Unavailable>
       </div>
@@ -583,7 +582,7 @@ export default function Maps({ route }: PageProps) {
               <input
                 type="search"
                 value={q}
-                placeholder={searchDisabled ? 'Map search is not stowed' : 'Search places and addresses'}
+                placeholder={searchDisabled ? 'Map search isn’t available' : 'Search places and addresses'}
                 disabled={searchDisabled}
                 enterKeyHint="search"
                 autocomplete="off"
@@ -756,7 +755,7 @@ function PanelBody({ panel, back, onPlace, onAddress, onDivision }: PanelBodyPro
           </h2>
           {!result.in_coverage && (
             <p class="section-note">
-              This spot is outside the stowed map regions, so nearby places may be missing.
+              This spot is outside the detailed maps, so nearby places may be missing.
             </p>
           )}
           {result.results.length ? (
@@ -908,7 +907,7 @@ function PlaceDetail({ place, back }: { place: Place; back: Params | null }) {
           {datasets.length > 0 && ` · from ${datasets.join(', ')}`}
         </dd>
       </dl>
-      <p class="muted small">Opening hours and details may have changed since the last resupply.</p>
+      <p class="muted small">Opening hours and details may have changed since the maps were last updated.</p>
     </article>
   );
 }
@@ -951,7 +950,7 @@ function PointDetail({ panel, back }: { panel: Extract<Panel, { kind: 'point' }>
         <dd>{formatCoords(panel.lat, panel.lon)}</dd>
       </dl>
       {reverse && !reverse.in_coverage && (
-        <p class="section-note">This spot is outside the stowed map regions, so addresses here aren't searchable.</p>
+        <p class="section-note">This spot is outside the detailed maps, so addresses here aren't searchable.</p>
       )}
       <p class="muted small">Pick a category above to find the nearest from here.</p>
     </article>

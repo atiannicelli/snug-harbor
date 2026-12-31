@@ -37,7 +37,7 @@ export function Learn(_: PageProps) {
   const header = (
     <div class="page-header">
       <h1>Learn</h1>
-      <p>Interactive courses, videos and exercises on this Mac, served by Kolibri. They work with or without the internet.</p>
+      <p>Interactive courses, videos and exercises, served by Kolibri. They work with or without the internet.</p>
     </div>
   );
 

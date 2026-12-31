@@ -23,7 +23,7 @@ import { navigate } from '../router';
 
 const NOTICE_KEY = 'harbor.ask-notice';
 const DISCLAIMER =
-  'Not medical advice. Answers can be wrong, including doses and dosages. Check them against the stowed references and, when you can, a professional.';
+  'Not medical advice. Answers can be wrong, including doses and dosages. Check them against the library and, when you can, a professional.';
 
 const SUGGESTIONS = [
   'Help me plan a week of meals from pantry staples',
@@ -62,7 +62,7 @@ function savedMode(): Mode {
 const TOOL_TEXT: Record<ToolName, string> = {
   search: 'Searched everything',
   search_library: 'Searched the library',
-  list_library: 'Checked what books are stowed',
+  list_library: 'Checked which books are here',
   read_article: 'Read an article',
   search_places: 'Searched the map',
   search_my_docs: 'Searched your documents',
@@ -395,7 +395,7 @@ export default function Ask({ route }: PageProps) {
         <h1>Ask</h1>
         {reason || askInfo ? (
           <Unavailable reason={reason} title="Ask isn't available">
-            <p>Ask needs a local AI model. Turn on Ask in the Snug Harbor app on the Mac and resupply to download one.</p>
+            <p>Ask needs a local AI model. Turn on Ask in the Snug Harbor app on the Mac to download one.</p>
           </Unavailable>
         ) : (
           <ErrorView error={info.error} retry={info.reload} />
@@ -769,7 +769,7 @@ function FirstUseNotice() {
         be wrong and can make things up, including doses and dosages of medicines.
       </p>
       <p>
-        Check anything that matters against the stowed references it links to, and ask a doctor, pharmacist or other
+        Check anything that matters against the references it links to, and ask a doctor, pharmacist or other
         professional whenever you can. In an emergency, call for help if you can reach anyone.
       </p>
       <div class="ask-notice-actions">

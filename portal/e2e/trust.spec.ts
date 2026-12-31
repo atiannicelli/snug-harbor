@@ -49,9 +49,9 @@ test('while the certificate is being made the page says so and checks again', as
   await expect(page.getByRole('link', { name: 'Download certificate' })).toBeVisible();
 });
 
-test('without the HTTPS server stowed the page says what to add', async ({ page }) => {
+test('without the HTTPS server the page says what to add', async ({ page }) => {
   await resetMock(page, { trust: 'not_installed' });
   await page.goto('/#/trust');
-  await expect(page.getByText("Secure connections aren't set up on this Mac")).toBeVisible();
+  await expect(page.getByText("Secure connections aren't set up yet")).toBeVisible();
   await expect(page.getByText(/Secure local web address \(Caddy\)/)).toBeVisible();
 });

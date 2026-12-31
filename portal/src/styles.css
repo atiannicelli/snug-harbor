@@ -997,6 +997,10 @@ a.tile:hover .tile-title {
   text-decoration: underline;
 }
 
+.tile-section {
+  font-weight: 600;
+}
+
 .tile-body {
   display: flex;
   flex-direction: column;

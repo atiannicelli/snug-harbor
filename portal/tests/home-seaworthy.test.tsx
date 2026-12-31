@@ -56,11 +56,11 @@ describe('Home front page stays clean for household users', () => {
       { id: 'media', title: 'Media', available: false, reason: 'service_down', path: '/media', item_count: 0, phase: '2' },
       { id: 'apps', title: 'Apps', available: false, reason: 'coming_later', path: '/apps', item_count: 0, phase: '2' },
     ]);
-    expect(screen.getByText('Library')).toBeTruthy();
-    expect(screen.getByText('Learn')).toBeTruthy();
-    expect(screen.getByText('2 channels')).toBeTruthy();
-    expect(screen.queryByText('Media')).toBeNull();
-    expect(screen.queryByText('Apps')).toBeNull();
+    expect(screen.getByRole('link', { name: /^Look something up/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Take a course/ })).toBeTruthy();
+    expect(screen.queryByText(/2 channels|54 items/)).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Watch or listen/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Get offline apps/ })).toBeNull();
     expect(screen.queryByText('Coming later')).toBeNull();
   });
 });

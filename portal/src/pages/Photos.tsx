@@ -24,7 +24,7 @@ export function Photos(_: PageProps) {
   const header = (
     <div class="page-header">
       <h1>Photos</h1>
-      <p>Your household’s photos and videos on this Mac, kept by Immich. Phones back up to it over the home network.</p>
+      <p>Your household’s photos and videos, kept by Immich. Phones back up to it over the home network.</p>
     </div>
   );
 

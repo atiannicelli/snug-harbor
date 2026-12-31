@@ -78,7 +78,7 @@ export function Media(_: PageProps) {
   const header = (
     <div class="page-header">
       <h1>Media</h1>
-      <p>Films, TV, music and audiobooks on this Mac, played by Jellyfin. They work with or without the internet.</p>
+      <p>Films, TV, music and audiobooks, played by Jellyfin. They work with or without the internet.</p>
     </div>
   );
 

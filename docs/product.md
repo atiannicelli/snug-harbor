@@ -114,7 +114,7 @@ The portal at `http://harbor.local` works on any phone, tablet or laptop browser
 
 | Section | What it offers |
 |---|---|
-| **Home** | Whether the internet is up, what's stowed and how fresh it is, and the IP address and QR code |
+| **Home** | Whether the internet is up, a search box, things to do (look something up, find a place, ask a question), and the address and QR code for other devices |
 | **Library** | Search across every encyclopedia, manual and guide, and read them in the browser |
 | **Maps** | Pan and zoom the regional map and world overview; search for places and addresses; find the nearest hospital, pharmacy, shelter, water or fuel. Browsers don't share location with a plain-http page, so on the LAN you long-press the map to mark where you are |
 | **Ask** | Chat with the local AI about anything. It looks things up in your library, files, courses and maps when that helps, and then links to the local pages it used: an article, a textbook file, a Khan Academy lesson. When it answers from memory, it says so and offers to check the library. A **Library** control switches between Auto, Always look up and Off. Upload a document to ask about it (if the admin allows uploads) |

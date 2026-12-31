@@ -46,7 +46,7 @@ function SourceCard({ source }: { source: Source }) {
       <div class="chips">
         <span class={FRESHNESS_BADGE[source.freshness]}>{FRESHNESS_TITLES[source.freshness]}</span>
         {source.state === 'offline' && <span class="badge badge-warn">Drive not connected</span>}
-        {source.state === 'updating' && <span class="badge">Resupplying</span>}
+        {source.state === 'updating' && <span class="badge">Updating</span>}
       </div>
       {source.summary && <p class="small">{source.summary}</p>}
       <dl>
@@ -83,7 +83,7 @@ function SourceCard({ source }: { source: Source }) {
         )}
         <dt>Size</dt>
         <dd>{formatBytes(source.bytes)}</dd>
-        <dt>Resupplied</dt>
+        <dt>Updated</dt>
         <dd>{source.last_resupplied_at ? formatDate(source.last_resupplied_at) : 'Not yet'}</dd>
       </dl>
       <p class="attribution">{source.attribution}</p>
@@ -98,7 +98,7 @@ export function Sources(_: PageProps) {
   let body;
   if (error !== undefined) body = <ErrorView error={error} retry={reload} />;
   else if (!data) body = <Loading />;
-  else if (data.sources.length === 0) body = <Empty>Nothing is stowed yet.</Empty>;
+  else if (data.sources.length === 0) body = <Empty>Nothing has been added yet.</Empty>;
   else {
     const byCategory = new Map<string, Source[]>();
     for (const s of data.sources) byCategory.set(s.category, [...(byCategory.get(s.category) ?? []), s]);
