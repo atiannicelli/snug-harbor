@@ -2,11 +2,11 @@
 schema_version: 1
 id: archive-8tb
 title: Ark (8 TB)
-summary: "Everything in the catalog at its largest size, with room for country-sized maps, several AI models and years of growth."
+summary: "Nearly everything in the catalog at its largest size, with room for country-sized maps, several AI models and years of growth."
 description: |
-  The archive kit stocks every MVP item at its comprehensive variant. It uses about a fifth of the drive at first, which
-  leaves room to pick a whole country (or several regions) for the maps, to add Phase 2 items such as Kolibri channels and
-  DailyMed, and for collections to grow between restocks.
+  The archive kit stocks nearly every MVP item at its comprehensive variant. It uses about an eighth of the drive at
+  first, which leaves room to pick a whole country (or several regions) for the maps, to add Phase 2 items such as
+  Kolibri channels and DailyMed, and for collections to grow between restocks.
 phase: mvp
 drive_bytes: 8000000000000
 target_bytes: 6000000000000
@@ -32,7 +32,6 @@ items:
     variant: videos
   - item: wikipedia-en-medicine
     variant: maxi
-  - item: medlineplus
   - item: nhs-medicines
   - item: cdc-travelers-health
   - item: military-medicine
@@ -42,10 +41,7 @@ items:
   - item: army-publications
   - item: ready-gov
     variant: en-es
-  - item: zimgit-preparedness
-    variant: standard
   - item: appropedia
-  - item: cd3wd
   - item: outdoors-qa
   - item: usda-home-canning
   - item: gardening-qa
@@ -63,7 +59,6 @@ items:
   - item: openstax-textbooks
     variant: all
   - item: ted-ed
-  - item: crashcourse
   - item: gutenberg
     variant: all
   - item: devdocs

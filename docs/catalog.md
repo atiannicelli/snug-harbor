@@ -343,8 +343,11 @@ phase, and requirements may not form a cycle.
 
 Snug Harbor downloads only from the publisher (or its official mirror) and never re-hosts content. Sharing on your local
 network is still redistribution, though, so `licence.review: true` flags items whose redistribution terms are unclear.
-The catalog browser and the kit picker show a note on those items, and a plan that includes one asks the user to
-confirm before it applies.
+A flagged item stays in the catalog for people to add themselves, and a plan that includes one warns that its licence is
+under review. Starter kits can't list a flagged item; the validator rejects it.
+
+The flag is separate from the other two licence markers. `LicenseRef-<name>` only means the terms have no SPDX id, and
+`varies: true` only means the parts of a collection carry different licences. Neither says the terms are unclear.
 
 The seed items that were flagged have been reviewed against the publishers' own terms. Each item's `licence.notes` has
 the details and source links.
@@ -361,8 +364,8 @@ the details and source links.
 | `medlineplus` | Flagged | The ZIM includes the A.D.A.M. encyclopedia, AHFS drug monographs and Natural Medicines monographs, which [need the owners' permission](https://medlineplus.gov/about/using/usingcontent/) to copy or distribute. |
 | `zimgit-preparedness` | Flagged | Kiwix states no source or licence, and the collections include modern copyrighted books. |
 
-The four flagged items stay in the starter kits for now, still marked for review, and their licensing may need
-revisiting.
+The four flagged items are in the catalog but not in any starter kit. To put one back, record the publisher's terms or
+permission in its `licence.notes` and clear `licence.review`.
 
 ### Source code for copyleft items
 
@@ -406,16 +409,16 @@ items:
     params: {region: ask}     # ask once in onboarding, use for every regional item
 ```
 
-The validator checks that a kit's items exist, aren't hidden, aren't from a later phase, and have the variants and
-parameters it names. It also checks that the kit fits its drive the same way pre-flight does: stored size, plus the
-largest item's replacement peak, plus the reserve, must be no more than `drive_bytes`.
+The validator checks that a kit's items exist, aren't hidden, aren't under licence review, aren't from a later phase, and
+have the variants and parameters it names. It also checks that the kit fits its drive the same way pre-flight does: stored
+size, plus the largest item's replacement peak, plus the reserve, must be no more than `drive_bytes`.
 
 | Kit | Items | Stored size (approx) | For |
 |---|---|---|---|
-| `pocket-128gb` | 27 | 58 GB | Essentials: Wikipedia introductions, medical and preparedness guides, repair, regional maps and a 4B model |
-| `household-512gb` | 40 | 263 GB | Full Wikipedia, every medical, food and repair source, the survival guides except Survivor Library, textbooks, practical books, detailed maps with address search, and an 8B model |
-| `community-2tb` | 51 | 1.1 TB | Everything in the household kit at full size, plus Survivor Library, Khan Academy, all of Project Gutenberg, Stack Overflow, Spanish Wikipedia and larger models |
-| `archive-8tb` | 52 | 1.1 TB | The whole MVP catalog at its largest, with room for country-sized maps, Phase 2 items and growth |
+| `pocket-128gb` | 25 | 56 GB | Essentials: Wikipedia introductions, medical and preparedness guides, repair, regional maps and a 4B model |
+| `household-512gb` | 37 | 260 GB | Full Wikipedia, medical, food and repair sources, the survival guides except Survivor Library, textbooks, practical books, detailed maps with address search, and an 8B model |
+| `community-2tb` | 47 | 960 GB | Everything in the household kit at full size, plus Survivor Library, Khan Academy, all of Project Gutenberg, Stack Overflow, Spanish Wikipedia and larger models |
+| `archive-8tb` | 48 | 960 GB | Nearly the whole MVP catalog at its largest, with room for country-sized maps, Phase 2 items and growth |
 
 Regional map sizes depend on the region. The figures above use Massachusetts.
 
