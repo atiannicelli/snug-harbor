@@ -19,7 +19,8 @@ After changing the contract, run `npm run gen:api` to regenerate `src/api/schema
 The portal is a boat's chart table: wood rails with brass fittings, a chart spread from edge to edge, and content on paper laid over it. Dark mode uses the night colours of a ship's chart display.
 
 - Colours, brass and wood are custom properties at the top of `src/styles.css`. Text that sits straight on the chart relies on `--veil`, which fades the chart behind the text column, and `--halo`. Put anything longer than a line or two on a `.card`.
-- `npm run gen:art` redraws `src/art/`: the chart in both palettes and the wood. The chart is made up, so don't navigate by it.
+- `npm run gen:art` redraws the chart in both palettes and the wood, for the portal (`src/art/`) and the website (`../site/images/`). The chart is made up, so don't navigate by it.
+- `npm run gen:shots` retakes the portal screenshots on the website and in the README. Run it after changing how the portal looks.
 - `Barometer` on the home page shows the connection as fair, change or stormy. It's decoration; the heading beside it says the same in words.
 
 ## Build

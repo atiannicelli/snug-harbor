@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Draws the portal's background art into src/art: a made-up nautical chart in a day and a night palette, and the wood of
-// the table it lies on. Everything is computed from fixed seeds, so running it again gives the same files.
+// Draws the background art for the portal (src/art) and the website (site/images): a made-up nautical chart in a day and
+// a night palette, and the wood of the table it lies on. Everything is computed from fixed seeds, so running it again gives the same files.
 //
 //     npm run gen:art        (needs `npx playwright install --only-shell chromium` for the wood)
 
 import { writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
-const OUT = new URL('../src/art/', import.meta.url);
+const OUT = ['../src/art/', '../../site/images/'].map((dir) => new URL(dir, import.meta.url));
 const W = 2000;
 const H = 1500;
 
@@ -271,5 +271,6 @@ async function wood() {
   return Buffer.from(data.split(',')[1], 'base64');
 }
 
-for (const [name, palette] of Object.entries(PALETTES)) await writeFile(new URL(`${name}.svg`, OUT), chart(palette));
-await writeFile(new URL('wood.webp', OUT), await wood());
+const files = Object.entries(PALETTES).map(([name, palette]) => [`${name}.svg`, chart(palette)]);
+files.push(['wood.webp', await wood()]);
+for (const dir of OUT) for (const [name, data] of files) await writeFile(new URL(name, dir), data);

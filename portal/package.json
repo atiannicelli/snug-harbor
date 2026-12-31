@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "gen:api": "node scripts/gen-api.mjs",
     "gen:art": "node scripts/make-chart-table.mjs",
+    "gen:shots": "vite build && node scripts/site-shots.mjs",
     "check:offline": "node scripts/check-offline.mjs dist",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
