@@ -321,11 +321,11 @@
    ],
    "default_variant": "major",
    "licence": {
-    "spdx": "LicenseRef-Argos-Packages",
-    "name": "Varies by package (mostly CC BY or CC BY-SA)",
-    "url": "https://github.com/argosopentech/argospm-index",
+    "spdx": "(MIT OR CC0-1.0) AND CC-BY-4.0",
+    "name": "Argos Translate (MIT or CC0) with OPUS-MT-derived models (CC BY 4.0)",
+    "url": "https://github.com/argosopentech/argos-translate",
     "varies": true,
-    "review": true
+    "notes": "Cleared. The software is MIT or CC0 (https://github.com/argosopentech/argos-translate/blob/master/README.md). The v1.9 packages' READMEs say their OPUS-MT models are CC BY 4.0 (https://github.com/Helsinki-NLP/Opus-MT); the older en-es and en-ar v1.0 packages name only their OPUS training corpora. The bundled Stanza tokenizer is Apache 2.0."
    },
    "attribution": "Argos Translate and the corpora credited in each package.",
    "size": {
@@ -388,9 +388,8 @@
    "licence": {
     "spdx": "LicenseRef-US-Government-Work",
     "name": "US Government work (public domain in the United States)",
-    "url": "https://www.usa.gov/government-copyright",
-    "review": true,
-    "notes": "Only publications cleared for public release are included. Confirm none carry distribution restrictions."
+    "url": "https://armypubs.army.mil/Footer/PrivacyNotice.aspx",
+    "notes": "Cleared. US Government works have no US copyright (17 U.S.C. 105, https://www.copyright.gov/title17/92chap1.html#105), and the Army Publishing Directorate says content not marked as copyrighted \"may be distributed or copied\", with credit requested (https://armypubs.army.mil/Footer/PrivacyNotice.aspx). Restricted publications sampled in the crawl are login redirects, not documents. Individual items may still carry third-party copyright."
    },
    "attribution": "US Army Publishing Directorate. Packaged by Kiwix.",
    "size": {
@@ -513,10 +512,11 @@
    "default_variant": "all",
    "licence": {
     "spdx": "LicenseRef-CD3WD",
-    "name": "Varies by document; terms to confirm",
+    "name": "No stated licence; the project invites free, non-commercial distribution",
     "url": "https://www.cd3wdproject.org/",
     "varies": true,
-    "review": true
+    "review": true,
+    "notes": "Not cleared. CD3WD publishes no licence. It calls itself a free, non-commercial archive that is \"freely mirrored\" (https://cd3wdproject.com/) and asks for help distributing it (https://www.cd3wdproject.org/), but the documents are third-party publications (VITA, GTZ, UNU and others) whose own terms aren't stated, and Kiwix's request to the operator for permission has no recorded reply (https://github.com/openzim/zim-requests/issues/1543). Left out of the starter kits until this is resolved."
    },
    "attribution": "The CD3WD project. Packaged by Kiwix.",
    "size": {
@@ -697,10 +697,11 @@
    ],
    "default_variant": "all",
    "licence": {
-    "spdx": "CC-BY-NC-SA-4.0",
-    "name": "Creative Commons Attribution-NonCommercial-ShareAlike 4.0",
-    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
-    "review": true
+    "spdx": "LicenseRef-CrashCourse",
+    "name": "All rights reserved (no Creative Commons licence found)",
+    "url": "https://thecrashcourse.com/downloads/",
+    "review": true,
+    "notes": "Not cleared. No Creative Commons statement was found: thecrashcourse.com says \"All Rights Reserved\", the videos use YouTube's standard licence, and downloads are offered only \"for educational use in school settings\" (https://thecrashcourse.com/downloads/). Kiwix packages the channel, but no permission from Complexly is documented. Left out of the starter kits until this is resolved."
    },
    "attribution": "CrashCourse (Complexly). Packaged by Kiwix.",
    "size": {
@@ -1807,7 +1808,7 @@
     "children",
     "reading"
    ],
-   "phase": "2",
+   "phase": "mvp",
    "languages": [
     "mul"
    ],
@@ -1866,7 +1867,7 @@
     "science",
     "exercises"
    ],
-   "phase": "2",
+   "phase": "mvp",
    "languages": [
     "en"
    ],
@@ -1949,10 +1950,10 @@
    ],
    "default_variant": "maxi",
    "licence": {
-    "spdx": "CC-BY-SA-3.0",
-    "name": "Creative Commons Attribution-ShareAlike 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "review": true
+    "spdx": "CC-BY-NC-SA-4.0",
+    "name": "Creative Commons Attribution-NonCommercial-ShareAlike 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "notes": "Cleared for non-commercial use with credit. The site footer and its MediaWiki rights info (https://librepathology.org/w/api.php?action=query&meta=siteinfo&siprop=rightsinfo) give CC BY-NC-SA 4.0; an older copyright page says NC-SA 3.0 (https://librepathology.org/wiki/Libre_Pathology:Copyrights). Some images come from Wikimedia Commons under their own licences."
    },
    "attribution": "Libre Pathology contributors. Packaged by Kiwix.",
    "size": {
@@ -2218,7 +2219,7 @@
     "name": "Open data from many elevation sources; see attribution list",
     "url": "https://mapterhorn.com/attribution",
     "varies": true,
-    "review": true
+    "notes": "Cleared, with credit to each source. Mapterhorn includes only sources licensed like CC BY or less restrictively and says offline storage, caching and self-hosting are fine (https://mapterhorn.com/faq). Its 151 sources (https://download.mapterhorn.com/attribution.json) use CC BY, CC0, US public domain and national open-government licences, with no non-commercial or no-redistribution terms."
    },
    "attribution": "Mapterhorn and the elevation sources listed at mapterhorn.com/attribution",
    "size": {
@@ -2412,10 +2413,10 @@
    "default_variant": "all",
    "licence": {
     "spdx": "LicenseRef-MedlinePlus",
-    "name": "Mostly US Government work; some licensed content",
+    "name": "Mostly US Government work; some content copyrighted by third parties",
     "url": "https://medlineplus.gov/about/using/usingcontent/",
     "review": true,
-    "notes": "NLM-written pages are public domain. The A.D.A.M. encyclopedia and AHFS drug monographs are licensed to NLM and are not freely redistributable."
+    "notes": "Not cleared. NLM-written pages are public domain, but the ZIM also holds the A.D.A.M. Medical Encyclopedia, whose pages say \"Any duplication or distribution of the information contained herein is strictly prohibited\" (https://medlineplus.gov/ency/article/000001.htm), AHFS drug monographs from ASHP marked \"All Rights Reserved\" (https://medlineplus.gov/druginfo/meds/a682159.html), and Natural Medicines monographs that may not be reproduced without written permission. NLM says reusing them needs the owners' written permission (https://medlineplus.gov/about/using/usingcontent/). Left out of the starter kits until this is resolved."
    },
    "attribution": "MedlinePlus, US National Library of Medicine. Packaged by Kiwix.",
    "size": {
@@ -4146,7 +4147,7 @@
    "title": "Kolibri",
    "summary": "Learning Equality's offline learning platform, run with the bundled Python.",
    "category": "runtime",
-   "phase": "2",
+   "phase": "mvp",
    "hidden": true,
    "languages": [
     "zxx"
@@ -4326,7 +4327,7 @@
    "title": "Python 3.12",
    "summary": "A standalone Python build for add-ons such as Kolibri and Argos Translate.",
    "category": "runtime",
-   "phase": "2",
+   "phase": "mvp",
    "hidden": true,
    "languages": [
     "zxx"
@@ -4712,10 +4713,9 @@
    "default_variant": "all",
    "licence": {
     "spdx": "LicenseRef-Survivor-Library",
-    "name": "Mostly public-domain scans; collection terms to confirm",
-    "url": "https://www.survivorlibrary.com/",
-    "review": true,
-    "notes": "The books are mostly pre-1927 public-domain works. Confirm the collection's redistribution terms."
+    "name": "Public domain or expired copyright, as stated by the publisher",
+    "url": "https://web.archive.org/web/20171204031556/http://www.survivorlibrary.com/?page_id=2599",
+    "notes": "Cleared on the publisher's statement that \"All of the books listed are Public Domain or have expired Copyrights so you are free to download and print them\" (archived FAQ; the live site no longer has the page). Kiwix's request records the same (https://github.com/openzim/zim-requests/issues/590). The claim isn't checked book by book, and the library has withdrawn a mislabelled collection before."
    },
    "attribution": "Survivor Library. Packaged by Kiwix.",
    "size": {
@@ -5993,11 +5993,11 @@
    "default_variant": "standard",
    "licence": {
     "spdx": "LicenseRef-zimgit",
-    "name": "Varies by document; terms to confirm",
-    "url": "https://github.com/openzim/zimit",
+    "name": "Varies by document; no stated source or licence",
+    "url": "https://github.com/openzim/nautilus",
     "varies": true,
     "review": true,
-    "notes": "Collections of documents from many publishers. Confirm each collection's terms."
+    "notes": "Not cleared. Kiwix states no source or licence for the zimgit collections (built with https://github.com/openzim/nautilus), and their ZIM metadata leaves both empty. Alongside US Government manuals they include modern copyrighted books such as the SAS Survival Handbook, the Foxfire books and an Ethicon wound closure manual. Left out of the starter kits until this is resolved."
    },
    "attribution": "Collected by the Kiwix zimgit project from many publishers.",
    "size": {
@@ -6025,8 +6025,8 @@
    "schema_version": 1,
    "id": "archive-8tb",
    "title": "Ark (8 TB)",
-   "summary": "Everything in the catalog at its largest size, with room for country-sized maps, several AI models and years of growth.",
-   "description": "The archive kit stocks every MVP item at its comprehensive variant. It uses about a fifth of the drive at first, which\nleaves room to pick a whole country (or several regions) for the maps, to add Phase 2 items such as Kolibri channels and\nDailyMed, and for collections to grow between restocks.\n",
+   "summary": "Nearly everything in the catalog at its largest size, with room for country-sized maps, several AI models and years of growth.",
+   "description": "The archive kit stocks nearly every MVP item at its comprehensive variant. It uses about an eighth of the drive at\nfirst, which leaves room to pick a whole country (or several regions) for the maps, to add Phase 2 items such as\nKolibri channels and DailyMed, and for collections to grow between restocks.\n",
    "phase": "mvp",
    "drive_bytes": 8000000000000,
    "target_bytes": 6000000000000,
@@ -6075,9 +6075,6 @@
      "variant": "maxi"
     },
     {
-     "item": "medlineplus"
-    },
-    {
      "item": "nhs-medicines"
     },
     {
@@ -6103,14 +6100,7 @@
      "variant": "en-es"
     },
     {
-     "item": "zimgit-preparedness",
-     "variant": "standard"
-    },
-    {
      "item": "appropedia"
-    },
-    {
-     "item": "cd3wd"
     },
     {
      "item": "outdoors-qa"
@@ -6143,7 +6133,7 @@
      "item": "ham-radio-qa"
     },
     {
-     "item": "khan-academy"
+     "item": "kolibri-khan-academy-en"
     },
     {
      "item": "phet"
@@ -6158,9 +6148,6 @@
     },
     {
      "item": "ted-ed"
-    },
-    {
-     "item": "crashcourse"
     },
     {
      "item": "gutenberg",
@@ -6267,9 +6254,6 @@
      "variant": "maxi"
     },
     {
-     "item": "medlineplus"
-    },
-    {
      "item": "nhs-medicines"
     },
     {
@@ -6295,14 +6279,7 @@
      "variant": "en-es"
     },
     {
-     "item": "zimgit-preparedness",
-     "variant": "standard"
-    },
-    {
      "item": "appropedia"
-    },
-    {
-     "item": "cd3wd"
     },
     {
      "item": "outdoors-qa"
@@ -6335,7 +6312,7 @@
      "item": "ham-radio-qa"
     },
     {
-     "item": "khan-academy"
+     "item": "kolibri-khan-academy-en"
     },
     {
      "item": "phet"
@@ -6350,9 +6327,6 @@
     },
     {
      "item": "ted-ed"
-    },
-    {
-     "item": "crashcourse"
     },
     {
      "item": "gutenberg",
@@ -6443,9 +6417,6 @@
      "variant": "maxi"
     },
     {
-     "item": "medlineplus"
-    },
-    {
      "item": "nhs-medicines"
     },
     {
@@ -6468,14 +6439,7 @@
      "variant": "en"
     },
     {
-     "item": "zimgit-preparedness",
-     "variant": "standard"
-    },
-    {
      "item": "appropedia"
-    },
-    {
-     "item": "cd3wd"
     },
     {
      "item": "outdoors-qa"
@@ -6599,9 +6563,6 @@
      "variant": "maxi"
     },
     {
-     "item": "medlineplus"
-    },
-    {
      "item": "nhs-medicines"
     },
     {
@@ -6616,10 +6577,6 @@
     {
      "item": "ready-gov",
      "variant": "en"
-    },
-    {
-     "item": "zimgit-preparedness",
-     "variant": "standard"
     },
     {
      "item": "appropedia"
