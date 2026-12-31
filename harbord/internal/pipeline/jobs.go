@@ -258,7 +258,7 @@ func (p *Pipeline) enqueue(ctx context.Context, e *model.StoreEntry, o enqueueOp
 	})
 	if err != nil {
 		p.mu.Lock()
-		delete(p.jobs, d.ID)
+		p.dropLocked(d.ID)
 		p.mu.Unlock()
 		p.update(h, func(d *jobDoc) {
 			d.State, d.FinishedAt, d.Error = model.JobFailed, model.Ptr(p.now()), model.ProblemFrom(err)
@@ -398,7 +398,7 @@ func (p *Pipeline) CancelJob(ctx context.Context, jobID string) (*model.Job, err
 		return nil, problem.Conflict("job_finished", "The job has already ended.")
 	}
 	if h.doc.State == model.JobQueued {
-		delete(p.jobs, jobID)
+		p.dropLocked(jobID)
 		h.doc.ResultMessage = model.Ptr("Cancelled before it started.")
 		p.mu.Unlock()
 		p.finish(h, model.JobCancelled, nil)
@@ -567,7 +567,7 @@ func sameParams(a, b model.Params) bool {
 func (p *Pipeline) finish(h *handle, state string, cause error) {
 	now := p.now()
 	p.mu.Lock()
-	delete(p.jobs, h.doc.ID)
+	p.dropLocked(h.doc.ID)
 	p.releaseAllLocked(h)
 	d := &h.doc
 	d.State, d.FinishedAt, d.WaitingReason = state, &now, nil

@@ -1297,6 +1297,32 @@ func TestConflictsAndNotFound(t *testing.T) {
 	}
 }
 
+func TestCancelledJobStaysCancelledDuringStartup(t *testing.T) {
+	h := newHarness(t)
+	if _, err := h.p.Pause(h.ctx); err != nil {
+		t.Fatal(err)
+	}
+	id := h.addEntry("wiki", "vol1")
+	j, err := h.p.Resupply(h.ctx, id, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// What load reads just before the job is cancelled.
+	stale, err := store.List[jobDoc](h.ctx, h.db, store.KindJob, store.Query{})
+	if err != nil || len(stale) != 1 || stale[0].State != model.JobQueued {
+		t.Fatalf("stored jobs: %v %+v", err, stale)
+	}
+	if _, err := h.p.CancelJob(h.ctx, j.ID); err != nil {
+		t.Fatal(err)
+	}
+	if resumed, active := h.p.adopt(stale); len(resumed) != 0 || len(active) != 0 {
+		t.Errorf("the cancelled job came back: %d resumed, active %v", len(resumed), active)
+	}
+	if _, err := h.p.CancelJob(h.ctx, j.ID); problemOf(t, err).Code != "job_finished" {
+		t.Errorf("cancel ended job: %v", err)
+	}
+}
+
 func TestVerifyJob(t *testing.T) {
 	h := newHarness(t)
 	h.start()

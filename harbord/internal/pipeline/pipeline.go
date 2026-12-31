@@ -129,6 +129,8 @@ type Pipeline struct {
 	changed chan struct{}
 	bg      context.Context
 	loaded  bool
+	// ended holds the jobs that ended before load took in the stored ones, so a stale read can't bring them back.
+	ended   map[string]bool
 	bwBytes float64
 
 	entryMu sync.Mutex
@@ -185,7 +187,7 @@ func New(cfg Config) *Pipeline {
 	if cfg.Registry == nil {
 		cfg.Registry = core.NewRegistry()
 	}
-	p := &Pipeline{cfg: cfg, jobs: map[string]*handle{}, active: map[string]string{}, changed: make(chan struct{}), wake: make(chan struct{}, 1)}
+	p := &Pipeline{cfg: cfg, jobs: map[string]*handle{}, ended: map[string]bool{}, active: map[string]string{}, changed: make(chan struct{}), wake: make(chan struct{}, 1)}
 	if cfg.DB != nil {
 		var paused bool
 		if ok, _ := cfg.DB.GetKV(context.Background(), kvPaused, &paused); ok {
@@ -200,6 +202,14 @@ func New(cfg Config) *Pipeline {
 }
 
 func (p *Pipeline) now() time.Time { return p.cfg.Now().UTC().Truncate(time.Millisecond) }
+
+// dropLocked forgets a job that has ended.
+func (p *Pipeline) dropLocked(id string) {
+	delete(p.jobs, id)
+	if !p.loaded {
+		p.ended[id] = true
+	}
+}
 
 func (p *Pipeline) snapshot() *manifest.Snapshot {
 	if p.cfg.Manifest == nil {
@@ -322,33 +332,7 @@ func (p *Pipeline) load(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var resumed []*handle
-	p.mu.Lock()
-	for i := range docs {
-		d := docs[i]
-		if _, ok := p.jobs[d.ID]; ok {
-			continue
-		}
-		if d.State == model.JobRunning {
-			d.State = model.JobQueued
-			d.Phase = nil
-			for j := range d.Phases {
-				if d.Phases[j].State == "running" {
-					d.Phases[j].State = "pending"
-				}
-			}
-			d.WaitingReason = nil
-		}
-		h := &handle{doc: d}
-		p.jobs[d.ID] = h
-		resumed = append(resumed, h)
-	}
-	p.loaded = true
-	active := map[string]string{}
-	for id, h := range p.jobs {
-		active[h.doc.StoreID] = id
-	}
-	p.mu.Unlock()
+	resumed, active := p.adopt(docs)
 	for _, h := range resumed {
 		p.save(ctx, h, "")
 	}
@@ -378,6 +362,39 @@ func (p *Pipeline) load(ctx context.Context) error {
 		})
 	}
 	return nil
+}
+
+// adopt queues the stored jobs this process doesn't know yet, and returns them with the job each entry has now. docs may
+// be out of date: jobs can be added, cancelled or finished while load reads them.
+func (p *Pipeline) adopt(docs []jobDoc) ([]*handle, map[string]string) {
+	var resumed []*handle
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for i := range docs {
+		d := docs[i]
+		if _, ok := p.jobs[d.ID]; ok || p.ended[d.ID] {
+			continue
+		}
+		if d.State == model.JobRunning {
+			d.State = model.JobQueued
+			d.Phase = nil
+			for j := range d.Phases {
+				if d.Phases[j].State == "running" {
+					d.Phases[j].State = "pending"
+				}
+			}
+			d.WaitingReason = nil
+		}
+		h := &handle{doc: d}
+		p.jobs[d.ID] = h
+		resumed = append(resumed, h)
+	}
+	p.loaded, p.ended = true, nil
+	active := map[string]string{}
+	for id, h := range p.jobs {
+		active[h.doc.StoreID] = id
+	}
+	return resumed, active
 }
 
 // settledState is an entry's state when no job runs for it.
