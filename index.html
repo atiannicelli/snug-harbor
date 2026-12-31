@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snug Harbor: your home's offline internet</title>
+<meta name="description" content="A free, open-source Mac app that keeps Wikipedia, maps, medical references and a local AI on a drive at home, and shares them with every phone on your Wi-Fi when the internet is down.">
+<link rel="canonical" href="https://atiannicelli.github.io/snug-harbor/">
+<link rel="icon" type="image/png" href="images/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Turn a spare Mac mini into your home's offline internet">
+<meta property="og:description" content="Wikipedia, maps, medical references and a local AI, shared with every phone on your Wi-Fi when the internet is down. Free and open source.">
+<meta property="og:url" content="https://atiannicelli.github.io/snug-harbor/">
+<meta property="og:image" content="https://atiannicelli.github.io/snug-harbor/images/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f1; --surface: #fff; --border: #d9d7cf; --text: #1d2321; --muted: #59625e;
+  --accent: #1f5f4a; --accent-strong: #174a39; --accent-soft: #dcebe4; --on-accent: #fff; --link: #165c8e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131715; --surface: #1b201e; --border: #353d39; --text: #e8ece9; --muted: #a3ada8;
+    --accent: #5fbf98; --accent-strong: #84d4b2; --accent-soft: #1f3a2f; --on-accent: #0c1a14; --link: #8cc4f2;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+a { color: var(--link); }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3 { line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 5.5vw, 3.25rem); letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 3.5vw, 2rem); letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; }
+p { margin: 0.75rem 0 0; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+header .wrap { display: flex; align-items: center; gap: 10px; padding-top: 18px; padding-bottom: 18px; }
+header img { width: 36px; height: 36px; }
+header strong { font-size: 1.1rem; }
+header nav { margin-left: auto; display: flex; gap: 18px; }
+.hero { padding: 40px 0 24px; text-align: center; }
+.hero .lead { max-width: 42rem; margin: 18px auto 0; font-size: 1.2rem; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
+.button { display: inline-block; padding: 12px 22px; border-radius: 10px; border: 1px solid var(--accent); font-weight: 600; text-decoration: none; color: var(--accent); }
+.button.primary { background: var(--accent); color: var(--on-accent); }
+.button.primary:hover { background: var(--accent-strong); }
+.note { font-size: 0.95rem; color: var(--muted); }
+.phones { display: grid; grid-template-columns: repeat(3, minmax(0, 270px)); justify-content: center; gap: 28px; margin: 40px 0 0; padding: 0; list-style: none; }
+.phones img { border: 1px solid var(--border); border-radius: 22px; box-shadow: 0 10px 34px rgb(0 0 0 / 0.14); }
+.phones p { text-align: center; font-size: 0.95rem; color: var(--muted); }
+section { padding: 56px 0 0; }
+.steps, .grid { display: grid; gap: 18px; margin: 24px 0 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.steps li, .grid li { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+.steps p, .grid p { color: var(--muted); }
+.shot { margin: 28px 0 0; }
+.shot img { border: 1px solid var(--border); border-radius: 12px; }
+figcaption { margin-top: 10px; font-size: 0.95rem; color: var(--muted); }
+.scroll { overflow-x: auto; margin-top: 24px; }
+table { width: 100%; min-width: 600px; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+td:nth-child(2), td:nth-child(3) { white-space: nowrap; }
+dl { margin: 20px 0 0; }
+dt { font-weight: 600; margin-top: 18px; }
+dd { margin: 4px 0 0; color: var(--muted); }
+footer { margin-top: 64px; border-top: 1px solid var(--border); padding: 24px 0 40px; color: var(--muted); font-size: 0.95rem; }
+@media (max-width: 720px) {
+  .phones { grid-template-columns: minmax(0, 290px); }
+  header nav a:not(:last-child) { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <img src="images/icon.png" alt="" width="36" height="36">
+    <strong>Snug Harbor</strong>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#need">What you need</a>
+      <a href="https://github.com/atiannicelli/snug-harbor">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>Turn a spare Mac mini into your home's offline internet</h1>
+    <p class="lead">Snug Harbor keeps Wikipedia, maps, medical references, repair guides and a local AI on a drive at home.
+      When the internet goes down, every phone on your Wi-Fi can still use them.</p>
+    <div class="actions">
+      <a class="button primary" id="download" href="https://github.com/atiannicelli/snug-harbor">Follow on GitHub</a>
+      <a class="button" href="https://github.com/atiannicelli/snug-harbor/discussions">Ask a question</a>
+    </div>
+    <p class="note" id="release">The first signed download is on its way. On GitHub, choose Watch, Custom, then Releases to hear when
+      it's out, or <a href="https://github.com/atiannicelli/snug-harbor#build-from-source">build it from source</a> now.</p>
+    <ul class="phones">
+      <li><img src="images/phone-home.png" width="780" height="1688" alt="The Snug Harbor home page on a phone, saying the internet is down and everything below still works."><p>Open it in any browser</p></li>
+      <li><img src="images/phone-ask.png" width="780" height="1688" alt="An answer about treating hypothermia, with numbered links to the medical articles it used."><p>Answers that link to their sources</p></li>
+      <li><img src="images/phone-maps.png" width="780" height="1688" alt="An offline street map with a list of the nearest pharmacies."><p>Find the nearest pharmacy or shelter</p></li>
+    </ul>
+    <p class="note">Screens on this page show sample data.</p>
+  </div>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><h3>Pick what to keep</h3><p>Choose a set sized for your drive, or pick items one by one.</p></li>
+      <li><h3>See that it fits</h3><p>Before anything downloads, you see the space it needs, the download size and about how long it will take.</p></li>
+      <li><h3>Let it download</h3><p>Everything comes straight from its publisher. Downloads are checked and can resume.</p></li>
+      <li><h3>Share it</h3><p>Turn sharing on yourself, or let Snug Harbor do it when your home internet goes down.</p></li>
+    </ol>
+    <figure class="shot">
+      <img src="images/mac-loadout.png" width="1800" height="1320" loading="lazy" alt="The setup assistant on a Mac, offering four sets of content for drives from 128 GB to 8 TB.">
+      <figcaption>Setup recommends a set that suits your drive.</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="images/mac-stow-plan.png" width="1720" height="1324" loading="lazy" alt="A stow plan on a Mac, showing the download size, the time it will take and how much of each drive it uses.">
+      <figcaption>The stow plan shows what each drive will hold before you start.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Why Snug Harbor</h2>
+    <ul class="grid">
+      <li><h3>A Mac app, start to finish</h3><p>Set it up from the menu bar. There's no Linux box to look after and no command line.</p></li>
+      <li><h3>It stays fresh</h3><p>Each item updates on its own schedule. If an update fails, the copy you have keeps working.</p></li>
+      <li><h3>Nothing to install on phones</h3><p>Anyone on your Wi-Fi opens <code>http://harbor.local</code>.</p></li>
+      <li><h3>Private</h3><p>The AI runs on your Mac, so questions stay in your home.</p></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Pick a size</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="Set sizes">
+      <table>
+        <thead><tr><th>Set</th><th>Drive</th><th>Uses about</th><th>What's in it</th></tr></thead>
+        <tbody>
+          <tr><td>Skiff</td><td>128 GB</td><td>56 GB</td><td>Compact Wikipedia, medical and repair guides, maps of your region and a small AI</td></tr>
+          <tr><td>Sloop</td><td>512 GB</td><td>260 GB</td><td>Full Wikipedia with images, textbooks, detailed maps with address search and a larger AI</td></tr>
+          <tr><td>Schooner</td><td>2 TB</td><td>960 GB</td><td>Adds Khan Academy, all of Project Gutenberg, Survivor Library and Spanish Wikipedia</td></tr>
+          <tr><td>Ark</td><td>8 TB</td><td>960 GB</td><td>Nearly everything at its largest size, with room for maps of a whole country</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Map sizes depend on your region. These use Massachusetts.</p>
+  </section>
+
+  <section id="need">
+    <h2>What you need</h2>
+    <dl>
+      <dt>A Mac with Apple silicon and macOS 26 or later</dt>
+      <dd>A Mac mini that can stay switched on is ideal.</dd>
+      <dt>Free space</dt>
+      <dd>The smallest set is made for a 128 GB drive. The Mac's own disk or an external drive both work.</dd>
+      <dt>16 GB of memory for the AI</dt>
+      <dd>More memory runs larger models.</dd>
+      <dt>Power for your Mac and Wi-Fi router</dt>
+      <dd>Snug Harbor covers internet outages. For power cuts, add a battery backup.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <dl>
+      <dt>What does it cost?</dt>
+      <dd>Nothing. Snug Harbor is free and open source under the Apache 2.0 licence.</dd>
+      <dt>Can I trust the AI's answers?</dt>
+      <dd>Check them. Small local models make mistakes, including with medicine doses, and answers aren't medical advice. Snug Harbor links to the articles it used and tells you when it answered from memory.</dd>
+      <dt>Is it finished?</dt>
+      <dd>Not yet. It's early software, so please <a href="https://github.com/atiannicelli/snug-harbor/issues">report what breaks</a>.</dd>
+    </dl>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Snug Harbor doesn't host the content it downloads. Each item keeps its publisher's own licence and credit.
+    Maps © OpenStreetMap contributors, Overture Maps Foundation.</div>
+</footer>
+
+<script>
+// Until a stable release exists this request fails and the page keeps its "on its way" text.
+fetch('https://api.github.com/repos/atiannicelli/snug-harbor/releases/latest')
+  .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+  .then((release) => {
+    const dmg = release.assets.find((a) => a.name.endsWith('.dmg'));
+    if (!dmg || !dmg.browser_download_url.startsWith('https://github.com/')) return;
+    const button = document.getElementById('download');
+    button.href = dmg.browser_download_url;
+    button.textContent = 'Download for Mac';
+    document.getElementById('release').textContent = `Version ${release.tag_name.replace(/^v/, '')}. Needs Apple silicon and macOS 26 or later.`;
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>
