@@ -9,7 +9,7 @@ require (
 	github.com/ledongthuc/pdf v0.0.0-20261125152515-e8918f005efa
 	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/oklog/ulid/v2 v2.1.2
-	github.com/paulmach/orb v0.14.0
+	github.com/paulmach/orb v0.15.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	golang.org/x/net v0.65.0
 	golang.org/x/sync v0.25.0
