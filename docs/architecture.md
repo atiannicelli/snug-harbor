@@ -918,7 +918,7 @@ stay in the Mac app.
 
 ## Updates and distribution
 
-- Snug Harbor ships as a signed and notarized DMG, and as a Homebrew cask (`brew install --cask resupply`).
+- Snug Harbor ships as a signed and notarized DMG, and as a Homebrew cask (`brew install --cask atiannicelli/snug-harbor/snug-harbor`).
 - The daemon and helper live inside the app bundle (`Contents/MacOS/harbord`, `Contents/Library/LaunchDaemons/*.plist`)
   and are registered with `SMAppService`, so updating the app updates them. Sparkle handles updates for DMG installs.
   The cask sets `auto_updates true` so Homebrew defers to Sparkle.
