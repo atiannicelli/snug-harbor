@@ -1,5 +1,6 @@
 import type { ComponentType } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { ChartTable } from './components/ChartTable';
 import { Icon, type IconName } from './components/Icon';
 import { ErrorView, Loading } from './components/States';
 import { href, navigate, useRoute, type Route } from './router';
@@ -205,6 +206,7 @@ function Shell() {
   const full = FULL_BLEED.has(route.path);
   return (
     <div class="app">
+      <ChartTable full={full} />
       <a class="skip-link" href="#main" onClick={(e) => {
         e.preventDefault();
         mainRef.current?.focus();
@@ -214,7 +216,7 @@ function Shell() {
       <header class="header">
         <a class="brand" href={href('/')} aria-label="Snug Harbor home">
           <span class="brand-mark" aria-hidden="true">
-            <Icon name="download" size={18} />
+            <Icon name="anchor" size={20} />
           </span>
           <span class="brand-name">{status?.name ?? 'Snug Harbor'}</span>
         </a>

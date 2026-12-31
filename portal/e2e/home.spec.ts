@@ -33,6 +33,14 @@ test('home says so when the internet is back', async ({ page }) => {
   await resetMock(page, { connectivity: 'online' });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'The internet is up' })).toBeVisible();
+  await expect(page.locator('.barometer')).toHaveAttribute('data-state', 'online');
+});
+
+test('home reads well in dark mode', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'The internet is down' })).toBeVisible();
+  await expectAccessible(page);
 });
 
 test('search everything finds library pages and places', async ({ page }) => {

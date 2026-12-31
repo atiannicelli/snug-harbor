@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Section, SectionId, Status } from '../api/types';
 import type { PageProps } from '../app';
+import { Barometer } from '../components/Barometer';
 import { Icon, type IconName } from '../components/Icon';
 import { QrCode } from '../components/QrCode';
 import { ErrorView, Loading } from '../components/States';
@@ -29,9 +30,7 @@ function Hero({ status }: { status: Status }) {
   const online = state === 'online' || state === 'degraded';
   return (
     <section class="hero" data-state={state} aria-labelledby="hero-title">
-      <span class="hero-icon">
-        <Icon name={online ? 'wifi' : 'wifiOff'} size={26} />
-      </span>
+      <Barometer state={state} />
       <div>
         <h1 id="hero-title">{online ? 'The internet is up' : 'The internet is down'}</h1>
         <p>
@@ -85,10 +84,14 @@ function SectionTile({ section }: { section: Section }) {
           : pluralize(section.item_count, 'item');
   return (
     <a class="tile" href={appLink(section.path)}>
-      <Icon name={info.icon} size={26} />
-      <span class="tile-title">{section.title}</span>
-      <span class="muted small">{info.blurb}</span>
-      <span class="small">{label}</span>
+      <span class="porthole">
+        <Icon name={info.icon} size={26} />
+      </span>
+      <span class="tile-body">
+        <span class="tile-title">{section.title}</span>
+        <span class="muted small">{info.blurb}</span>
+        <span class="small">{label}</span>
+      </span>
     </a>
   );
 }

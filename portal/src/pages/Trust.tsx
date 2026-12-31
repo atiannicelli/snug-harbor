@@ -142,7 +142,7 @@ function Ready({ info }: { info: TrustInfo }) {
           This page is already open over HTTPS, so this device trusts the certificate.
         </p>
       )}
-      <section class="section" aria-labelledby="download">
+      <section class="section card" aria-labelledby="download">
         <h2 id="download">Download</h2>
         <div class="actions">
           <a class="button" href={info.downloads.profile}>
@@ -181,7 +181,7 @@ function Ready({ info }: { info: TrustInfo }) {
 
       <Platforms info={info} current={current} />
 
-      <section class="section" aria-labelledby="check">
+      <section class="section card" aria-labelledby="check">
         <h2 id="check">Check it worked</h2>
         <p>
           Open <a href={info.https_url}>{info.https_url}</a>. You should see a padlock and no warning. If you still see one,

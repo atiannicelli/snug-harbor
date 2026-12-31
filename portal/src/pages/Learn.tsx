@@ -80,7 +80,7 @@ export function Learn(_: PageProps) {
         <h2 id="learn-channels-title">Channels</h2>
         <Channels channels={data.channels} />
       </section>
-      <section class="section" aria-labelledby="learn-accounts-title">
+      <section class="section card" aria-labelledby="learn-accounts-title">
         <h2 id="learn-accounts-title">Signing in</h2>
         <p>
           Anyone on this network can browse courses as a guest. To save your progress across lessons and exercises, sign

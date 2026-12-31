@@ -3,54 +3,79 @@
   --font: 'Noto Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --bg: #f6f5f1;
-  --surface: #ffffff;
-  --surface-2: #efeee8;
-  --border: #d9d7cf;
-  --text: #1d2321;
-  --muted: #59625e;
-  --accent: #1f5f4a;
-  --accent-strong: #174a39;
-  --accent-soft: #dcebe4;
+  --heading: 'Libre Caslon Text', Georgia, 'Times New Roman', serif;
+
+  /* Colours from a paper chart: deep water, paper, ink, and magenta for the compass rose. */
+  --bg: #f3f7f6;
+  --surface: #fffefa;
+  --surface-2: #e9f0f2;
+  --border: #bccad0;
+  --text: #16262f;
+  --muted: #40525d;
+  --accent: #14496b;
+  --accent-strong: #0d3550;
+  --accent-soft: #d6e7f1;
   --on-accent: #ffffff;
-  --link: #165c8e;
+  --link: #0b517e;
   --ok: #1d6b3a;
   --ok-soft: #dcf0e2;
   --warn: #8a5300;
   --warn-soft: #fbecd2;
   --bad: #a3261b;
   --bad-soft: #f8dfdb;
-  --focus: #1a73e8;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.06);
+  --focus: #b3307f;
+  --shadow: 0 1px 1px rgb(38 26 14 / 0.14), 0 5px 16px rgb(22 38 47 / 0.14);
+  /* Keeps lettering readable where it sits straight on the chart, as map labels do. */
+  --halo: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 9px var(--bg);
 
-  --radius: 12px;
-  --radius-small: 8px;
-  --header-h: 56px;
-  --tabbar-h: 64px;
+  /* Fades the chart where the text column runs over it. */
+  --veil: rgb(243 247 246 / 0.72);
+  --chart: url('./art/chart-day.svg');
+  --wood: linear-gradient(rgb(24 8 2 / 0.16), rgb(24 8 2 / 0.16)), url('./art/wood.webp');
+  --wood-plain: #4a2412;
+  --lamp: none;
+  --brass: linear-gradient(135deg, #f0d795, #b98a3c 38%, #e3c176 62%, #8c6328);
+  --brass-line: #c1954a;
+  --rail-text: #f8ecd6;
+  --on-brass: #2a1507;
+
+  --radius: 4px;
+  --radius-small: 4px;
+  --header-h: 60px;
+  --tabbar-h: 66px;
   --content-w: 960px;
 }
 
+/* The same table on a night watch: a chart screen's night colours, under a dim red lamp. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131715;
-    --surface: #1b201e;
-    --surface-2: #242a27;
-    --border: #353d39;
-    --text: #e8ece9;
-    --muted: #a3ada8;
-    --accent: #5fbf98;
-    --accent-strong: #84d4b2;
-    --accent-soft: #1f3a2f;
-    --on-accent: #0c1a14;
-    --link: #8cc4f2;
+    --bg: #0c1822;
+    --surface: #13222e;
+    --surface-2: #1c303f;
+    --border: #35505f;
+    --text: #e4ecef;
+    --muted: #a4b6c0;
+    --accent: #8cc4e6;
+    --accent-strong: #b3d9f0;
+    --accent-soft: #1b3a4e;
+    --on-accent: #081722;
+    --link: #93caee;
     --ok: #7fd69d;
     --ok-soft: #1d3626;
     --warn: #f0b45a;
     --warn-soft: #3b2c14;
     --bad: #f2948a;
     --bad-soft: #3e1d1a;
-    --focus: #8ab4f8;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
+    --focus: #f0a3d2;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 5px 18px rgb(0 0 0 / 0.4);
+    --veil: rgb(12 24 34 / 0.62);
+    --chart: url('./art/chart-night.svg');
+    --wood: linear-gradient(rgb(9 5 4 / 0.62), rgb(9 5 4 / 0.62)), url('./art/wood.webp');
+    --wood-plain: #1f0f08;
+    --lamp: radial-gradient(70% 60% at 82% 0%, rgb(196 44 20 / 0.24), transparent 72%);
+    --brass: linear-gradient(135deg, #cdb273, #91692b 38%, #b99650 62%, #6d4b1d);
+    --brass-line: #8f6c33;
+    --rail-text: #eddfc6;
   }
 }
 
@@ -80,12 +105,24 @@ h3 {
   margin: 0 0 0.5em;
 }
 
-h1 {
-  font-size: 1.6rem;
+h1,
+h2 {
+  /* Caslon joins "st" with a swash, which is hard to read in a short heading. */
+  font-variant-ligatures: none;
 }
 
+h1 {
+  font-family: var(--heading);
+  font-size: 1.75rem;
+  letter-spacing: -0.01em;
+}
+
+/* Charts letter the names of water in italics. */
 h2 {
-  font-size: 1.2rem;
+  font-family: var(--heading);
+  font-size: 1.3rem;
+  font-style: italic;
+  font-weight: 400;
 }
 
 h3 {
@@ -116,6 +153,11 @@ textarea {
 
 h1:focus {
   outline: none;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 .visually-hidden {
@@ -151,6 +193,92 @@ h1:focus {
   vertical-align: middle;
 }
 
+/* ---------- The chart table ---------- */
+
+.table {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--wood) var(--wood-plain);
+}
+
+.table::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--lamp);
+}
+
+.table-chart {
+  position: absolute;
+  inset: var(--header-h) 0 0;
+  background:
+    linear-gradient(90deg, transparent, var(--veil) 70px calc(100% - 70px), transparent) center / calc(100% + 140px) 100% no-repeat
+      content-box,
+    var(--chart) center / max(2000px, 100%) auto no-repeat content-box,
+    linear-gradient(var(--bg), var(--bg));
+}
+
+.table-dividers,
+.table-rule {
+  display: none;
+  position: absolute;
+  filter: drop-shadow(3px 5px 4px rgb(20 10 4 / 0.4));
+}
+
+@media (min-width: 900px) {
+  /* The chart's printed edge: alternate dark and light minutes of latitude and longitude. */
+  .table-chart {
+    background-size: calc(var(--content-w) + 160px) 100%, max(2000px, 100%) auto, auto;
+  }
+
+  .table:not(.table-full) .table-chart {
+    --minutes: var(--muted) 0 28px, transparent 28px 56px;
+    inset: calc(var(--header-h) + 18px) 24px 20px;
+    padding: 17px;
+    box-shadow: 0 2px 3px rgb(0 0 0 / 0.35), 0 10px 26px rgb(0 0 0 / 0.35);
+  }
+
+  .table:not(.table-full) .table-chart::before {
+    content: '';
+    position: absolute;
+    inset: 9px;
+    border: 1px solid var(--muted);
+    background:
+      repeating-linear-gradient(90deg, var(--minutes)) top / 100% 5px no-repeat,
+      repeating-linear-gradient(90deg, var(--minutes)) bottom / 100% 5px no-repeat,
+      repeating-linear-gradient(var(--minutes)) left / 5px 100% no-repeat,
+      repeating-linear-gradient(var(--minutes)) right / 5px 100% no-repeat;
+    opacity: 0.75;
+  }
+}
+
+@media (min-width: 1360px) {
+  .table:not(.table-full) .table-dividers {
+    display: block;
+    top: calc(var(--header-h) + 44px);
+    right: calc((100vw - var(--content-w)) / 4 - 58px);
+    width: 104px;
+    transform: rotate(16deg);
+  }
+
+  .table:not(.table-full) .table-rule {
+    display: block;
+    bottom: 150px;
+    left: calc((100vw - var(--content-w)) / 4 - 168px);
+    width: 340px;
+    transform: rotate(-71deg);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .table-dividers,
+  .table-rule {
+    filter: brightness(0.6) drop-shadow(3px 5px 4px rgb(0 0 0 / 0.6));
+  }
+}
+
 /* ---------- Layout ---------- */
 
 .app {
@@ -171,17 +299,23 @@ h1:focus {
   padding: 0 16px;
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--wood) var(--wood-plain);
+  border-bottom: 2px solid var(--brass-line);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+}
+
+.header :focus-visible {
+  outline-color: var(--rail-text);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--text);
+  gap: 10px;
+  color: var(--rail-text);
+  font-family: var(--heading);
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -189,11 +323,12 @@ h1:focus {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--on-accent);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--brass);
+  color: var(--on-brass);
+  box-shadow: inset 0 0 0 1px rgb(60 32 8 / 0.5), 0 1px 3px rgb(0 0 0 / 0.5);
 }
 
 .header-search {
@@ -237,20 +372,21 @@ h1:focus {
   gap: 6px;
   padding: 8px 12px;
   border-radius: var(--radius-small);
-  color: var(--muted);
+  color: var(--rail-text);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.92rem;
 }
 
 .nav a:hover {
-  background: var(--surface-2);
-  color: var(--text);
+  background: rgb(255 236 200 / 0.14);
 }
 
+/* A brass plate screwed to the rail. */
 .nav a[aria-current='page'] {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
+  background: var(--brass);
+  color: var(--on-brass);
+  box-shadow: inset 0 0 0 1px rgb(60 32 8 / 0.45), 0 1px 3px rgb(0 0 0 / 0.45);
 }
 
 .main {
@@ -261,6 +397,12 @@ h1:focus {
   padding: 24px 16px 48px;
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
+  text-shadow: var(--halo);
+}
+
+.main :is(.card, .tile, .hero, .state, .button, .chip, .badge, input, select, textarea, .suggestions),
+.main-full {
+  text-shadow: none;
 }
 
 .main-full {
@@ -271,10 +413,19 @@ h1:focus {
 }
 
 .footer {
-  padding: 16px;
+  padding: 14px 16px;
   text-align: center;
-  color: var(--muted);
+  color: var(--rail-text);
+  background: var(--wood) var(--wood-plain);
+  border-top: 2px solid var(--brass-line);
   font-size: 0.8rem;
+}
+
+@media (min-width: 900px) {
+  .main:not(.main-full) {
+    padding-top: 48px;
+    padding-bottom: 72px;
+  }
 }
 
 @media (min-width: 900px) {
@@ -307,9 +458,10 @@ h1:focus {
     right: 0;
     bottom: 0;
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-    padding: 4px 4px env(safe-area-inset-bottom);
-    background: var(--surface);
-    border-top: 1px solid var(--border);
+    padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+    background: var(--wood) var(--wood-plain);
+    border-top: 2px solid var(--brass-line);
+    box-shadow: 0 -2px 10px rgb(0 0 0 / 0.3);
     justify-content: space-around;
     gap: 0;
   }
@@ -366,6 +518,7 @@ h1:focus {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
+  box-shadow: var(--shadow);
 }
 
 .card + .card,
@@ -381,6 +534,10 @@ h1:focus {
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+}
+
+.grid > .card + .card {
+  margin-top: 0;
 }
 
 .muted {
@@ -541,8 +698,9 @@ h1:focus {
 }
 
 .header .search-field input {
-  background: var(--surface-2);
-  border-color: transparent;
+  background: var(--surface);
+  border-color: rgb(30 12 4 / 0.8);
+  box-shadow: inset 0 1px 4px rgb(30 12 4 / 0.28);
 }
 
 .search-field input:focus,
@@ -567,6 +725,7 @@ h1:focus {
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--border);
+  box-shadow: var(--shadow);
 }
 
 .state p {
@@ -626,6 +785,10 @@ h1:focus {
   border-top: 1px solid var(--border);
 }
 
+.list.card {
+  padding: 2px 14px;
+}
+
 .list-item {
   display: flex;
   gap: 12px;
@@ -682,35 +845,88 @@ button.list-item {
 
 /* ---------- Home ---------- */
 
+/* Ruled twice, like a chart's title. */
 .hero {
   display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  padding: 20px;
+  gap: 20px;
+  align-items: center;
+  padding: 20px 24px;
   border-radius: var(--radius);
-  background: var(--accent-soft);
-  border: 1px solid var(--border);
-}
-
-.hero .hero-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
   background: var(--surface);
-  color: var(--accent-strong);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 5px var(--border), var(--shadow);
 }
 
-.hero[data-state='offline'] .hero-icon,
-.hero[data-state='no_network'] .hero-icon {
-  color: var(--warn);
+.barometer {
+  --needle: 0deg;
+  flex: none;
+  width: 116px;
+  height: 116px;
+  filter: drop-shadow(0 2px 3px rgb(20 10 4 / 0.35));
+}
+
+.barometer[data-state='online'] {
+  --needle: 70deg;
+}
+
+.barometer[data-state='offline'],
+.barometer[data-state='no_network'] {
+  --needle: -70deg;
+}
+
+.barometer-rim {
+  fill: rgb(50 26 6 / 0.55);
+}
+
+.barometer-face {
+  fill: var(--surface);
+}
+
+.barometer-ticks {
+  stroke: var(--text);
+  stroke-width: 1;
+}
+
+.barometer-words {
+  fill: var(--muted);
+  font: 700 7.5px var(--font);
+  letter-spacing: 0.08em;
+  text-anchor: middle;
+}
+
+.barometer-needle {
+  fill: var(--text);
+  transform: rotate(var(--needle));
+  transform-origin: 60px 60px;
+  transition: transform 0.9s cubic-bezier(0.3, 1.5, 0.5, 1);
+  animation: needle-settle 1.4s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+@keyframes needle-settle {
+  from {
+    transform: rotate(0deg);
+  }
 }
 
 .hero h1 {
-  font-size: 1.4rem;
-  margin-bottom: 4px;
+  font-size: 1.75rem;
+  margin-bottom: 6px;
+}
+
+@media (max-width: 520px) {
+  .hero {
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .hero h1 {
+    font-size: 1.3rem;
+  }
+
+  .barometer {
+    width: 80px;
+    height: 80px;
+  }
 }
 
 .hero p {
@@ -780,29 +996,50 @@ button.list-item {
 .tiles {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
 }
 
 .tile {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--border);
   color: inherit;
   text-decoration: none;
-  min-height: 112px;
+  box-shadow: var(--shadow);
 }
 
 a.tile:hover {
   border-color: var(--accent);
-  box-shadow: var(--shadow);
 }
 
-.tile .icon {
-  color: var(--accent);
+a.tile:hover .tile-title {
+  text-decoration: underline;
+}
+
+.tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.porthole {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border: 6px solid transparent;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 28%, #3f7fa3, #17496a 55%, #0c2f47) padding-box,
+    var(--brass) border-box;
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.5), 0 1px 3px rgb(20 10 4 / 0.45);
+  color: #f4fafc;
 }
 
 .tile-title {
@@ -813,10 +1050,6 @@ a.tile:hover {
 .tile[aria-disabled='true'] {
   opacity: 0.7;
   border-style: dashed;
-}
-
-.tile[aria-disabled='true'] .icon {
-  color: var(--muted);
 }
 
 .stats {
@@ -837,7 +1070,8 @@ a.tile:hover {
 
 .stat dd {
   margin: 0;
-  font-size: 1.15rem;
+  font-family: var(--heading);
+  font-size: 1.35rem;
   font-weight: 700;
 }
 
@@ -1340,6 +1574,7 @@ a.tile:hover {
 }
 
 .ask-sidebar {
+  box-shadow: 2px 0 8px rgb(20 10 4 / 0.16);
   border-right: 1px solid var(--border);
   background: var(--surface);
   padding: 12px;
@@ -1440,6 +1675,7 @@ a.tile:hover {
   border: 1px solid var(--border);
   border-radius: 4px 16px 16px 16px;
   padding: 12px 16px;
+  box-shadow: var(--shadow);
 }
 
 .message-assistant .prose > :last-child {
@@ -1839,8 +2075,11 @@ a.tile:hover {
 
 .search-group .more {
   margin-left: auto;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font: 600 0.9rem var(--font);
+}
+
+.search-group h2 .badge {
+  font: 600 0.75rem / 1.5 var(--font);
 }
 
 @media (max-width: 520px) {
@@ -1855,9 +2094,6 @@ a.tile:hover {
 
 .section-sub {
   margin: 20px 0 10px;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .section-note {

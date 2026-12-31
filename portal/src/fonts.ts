@@ -1,5 +1,5 @@
 /**
- * Noto Sans, bundled so text renders the same with no internet. The UI registers the faces with the FontFace API
+ * Noto Sans and a heading face, bundled so text renders the same with no internet. The UI registers the faces with the FontFace API
  * (a strict CSP allows that, unlike inline styles), and maps draw labels from the same files through the style's
  * `font-faces`, so no glyph PBFs are needed.
  */
@@ -8,6 +8,12 @@ type Variant = '400-normal' | '700-normal' | '400-italic';
 
 const files = import.meta.glob<string>(
   '/node_modules/@fontsource/noto-sans/files/noto-sans-*-{400-normal,700-normal,400-italic}.woff2',
+  { query: '?url', import: 'default', eager: true },
+);
+
+/** Libre Caslon Text, for headings: the italic that charts letter water in, and a bold for titles. */
+const headingFiles = import.meta.glob<string>(
+  '/node_modules/@fontsource/libre-caslon-text/files/libre-caslon-text-{latin,latin-ext}-{700-normal,400-italic}.woff2',
   { query: '?url', import: 'default', eager: true },
 );
 
@@ -42,11 +48,16 @@ export interface FontFile {
   url: string;
 }
 
-export const FONT_FILES: FontFile[] = Object.entries(files).flatMap(([path, url]) => {
-  const match = /noto-sans-([a-z-]+)-(400-normal|700-normal|400-italic)\.woff2$/.exec(path);
-  if (!match || !SUBSET_RANGES[match[1]!]) return [];
-  return [{ subset: match[1]!, variant: match[2] as Variant, url }];
-});
+function fontFiles(from: Record<string, string>): FontFile[] {
+  return Object.entries(from).flatMap(([path, url]) => {
+    const match = /(?:noto-sans|libre-caslon-text)-([a-z-]+)-(400-normal|700-normal|400-italic)\.woff2$/.exec(path);
+    if (!match || !SUBSET_RANGES[match[1]!]) return [];
+    return [{ subset: match[1]!, variant: match[2] as Variant, url }];
+  });
+}
+
+export const FONT_FILES = fontFiles(files);
+const HEADING_FILES = fontFiles(headingFiles);
 
 function absolute(url: string): string {
   return typeof location === 'undefined' ? url : new URL(url, location.href).href;
@@ -57,16 +68,19 @@ let registered = false;
 export function registerUiFonts(): void {
   if (registered || typeof document === 'undefined' || !('fonts' in document)) return;
   registered = true;
-  for (const file of FONT_FILES) {
-    const [weight, style] = file.variant.split('-') as [string, string];
-    const face = new FontFace('Noto Sans', `url(${JSON.stringify(file.url)}) format('woff2')`, {
-      weight,
-      style,
-      display: 'swap',
-      unicodeRange: SUBSET_RANGES[file.subset]!.join(','),
-    });
-    document.fonts.add(face);
-  }
+  for (const file of FONT_FILES) register('Noto Sans', file);
+  for (const file of HEADING_FILES) register('Libre Caslon Text', file);
+}
+
+function register(family: string, file: FontFile): void {
+  const [weight, style] = file.variant.split('-') as [string, string];
+  const face = new FontFace(family, `url(${JSON.stringify(file.url)}) format('woff2')`, {
+    weight,
+    style,
+    display: 'swap',
+    unicodeRange: SUBSET_RANGES[file.subset]!.join(','),
+  });
+  document.fonts.add(face);
 }
 
 export const MAP_FONTS = {

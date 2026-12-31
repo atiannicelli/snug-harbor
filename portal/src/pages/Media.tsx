@@ -122,7 +122,7 @@ export function Media(_: PageProps) {
         <Libraries libraries={data.libraries} />
       </section>
       {data.server_urls.length > 0 && <Apps urls={data.server_urls} />}
-      <section class="section" aria-labelledby="media-accounts-title">
+      <section class="section card" aria-labelledby="media-accounts-title">
         <h2 id="media-accounts-title">Signing in</h2>
         <p>
           Anyone on this network can sign in as <strong>Household</strong> and leave the password empty. For your own
