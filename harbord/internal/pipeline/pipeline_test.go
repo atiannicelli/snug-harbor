@@ -429,7 +429,7 @@ func (h *harness) wait(jobID string) model.Job {
 			h.t.Fatal(err)
 		}
 		if j.State != model.JobQueued && j.State != model.JobRunning {
-			// finish saves the job before it settles the entry; wait for the queue to let go of it too.
+			// The entry is settled before the terminal job state is saved; wait for the queue to let go of it too.
 			for time.Now().Before(deadline) && h.inQueue(jobID) {
 				time.Sleep(5 * time.Millisecond)
 			}
@@ -542,6 +542,51 @@ func phaseStates(j model.Job) string {
 }
 
 // ---------- tests ----------
+
+// TestFinishSettlesEntryBeforeTerminalJobState covers #27: the entry must be settled (and its stores.updated
+// published) before the terminal job.state is saved/published, so a client that sees the job finish and then reads
+// the entry never gets the stale pre-settle entry. Event order makes this deterministic without polling the entry.
+func TestFinishSettlesEntryBeforeTerminalJobState(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	evs, _, _, cancel := h.bus.Subscribe(nil, 0)
+	defer cancel()
+
+	id := h.addEntry("wiki", "vol1")
+	h.ad.setVersion("wiki", "2026-01", -1)
+	j, err := h.p.Resupply(h.ctx, id, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	settled := false
+	deadline := time.After(10 * time.Second)
+	for {
+		select {
+		case ev := <-evs:
+			switch data := ev.Data.(type) {
+			case model.StoreEntry:
+				if ev.Type == events.StoreUpdated && data.ID == id && data.CurrentJobID == nil &&
+					data.State == model.StoreReady && deref(data.LastResult) == "succeeded" {
+					settled = true
+				}
+			case model.Job:
+				if ev.Type == events.JobState && data.ID == j.ID && data.State == model.JobSucceeded {
+					if !settled {
+						t.Fatal("terminal job.state published before the entry was settled")
+					}
+					// The entry read straight after the terminal state already reflects it.
+					if e := h.entry(id); e.CurrentJobID != nil || e.State != model.StoreReady || deref(e.LastResult) != "succeeded" {
+						t.Fatalf("entry after terminal job state: %+v", e)
+					}
+					return
+				}
+			}
+		case <-deadline:
+			t.Fatal("timed out waiting for terminal job.state")
+		}
+	}
+}
 
 func TestStowThenResupply(t *testing.T) {
 	h := newHarness(t)

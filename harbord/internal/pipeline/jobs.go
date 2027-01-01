@@ -600,7 +600,6 @@ func (p *Pipeline) finish(h *handle, state string, cause error) {
 	doc := cloneDoc(*d)
 	p.signalLocked()
 	p.mu.Unlock()
-	p.save(context.Background(), h, events.JobState)
 
 	msg := ""
 	if doc.ResultMessage != nil {
@@ -612,6 +611,10 @@ func (p *Pipeline) finish(h *handle, state string, cause error) {
 		p.writeLogbook(ctx, doc)
 		p.settleEntry(ctx, doc, cause)
 	}
+	// Save and publish the terminal job state last, after the entry is settled: a client that sees the job
+	// succeeded/failed/cancelled/skipped and then reads the entry must not get the pre-settle entry. If settling
+	// itself failed, settleEntry has logged it and the job still goes terminal rather than appearing to run forever.
+	p.save(context.Background(), h, events.JobState)
 	// Serving was left alone while the job ran; catch up with dock changes and versions it didn't activate.
 	p.reconcileEntry(ctx, doc.StoreID)
 	p.alertsFor(ctx, doc, cause)

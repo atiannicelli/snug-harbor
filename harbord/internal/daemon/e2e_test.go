@@ -247,17 +247,10 @@ func TestDevModeStowAndServeOffline(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	// The job is saved as succeeded just before its entry is settled, so wait for the entry.
-	var entry map[string]any
-	for {
-		_, entry = admin(t, d, http.MethodGet, "/stores/"+storeID, nil)
-		if entry["state"] == "ready" {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("entry state %v, want ready: %v", entry["state"], entry)
-		}
-		time.Sleep(50 * time.Millisecond)
+	// The entry is settled before the job is saved as succeeded (#27), so one read already shows it ready.
+	_, entry := admin(t, d, http.MethodGet, "/stores/"+storeID, nil)
+	if entry["state"] != "ready" {
+		t.Fatalf("entry state %v, want ready: %v", entry["state"], entry)
 	}
 
 	if !containsReq(o.requests(), "GET /data/water.txt") {
