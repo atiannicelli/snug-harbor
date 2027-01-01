@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -160,11 +161,17 @@ func (f *fakeJellyfin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.hwAccel, _ = body["HardwareAccelerationType"].(string)
 		w.WriteHeader(http.StatusNoContent)
 	case route == "GET /Library/VirtualFolders":
-		writeJSON(w, f.folders)
+		// Jellyfin's own field names, not virtualFolder's tags, so a renamed tag fails here.
+		out := []any{}
+		for _, v := range f.folders {
+			out = append(out, map[string]any{"Name": v.Name, "CollectionType": v.CollectionType, "Locations": v.Locations,
+				"ItemId": v.ItemID, "LibraryOptions": map[string]any{}})
+		}
+		writeJSON(w, out)
 	case route == "POST /Library/VirtualFolders":
 		q := r.URL.Query()
 		f.folders = append(f.folders, virtualFolder{Name: q.Get("name"), CollectionType: q.Get("collectionType"),
-			Locations: q["paths"], SupplyID: "lib-" + q.Get("name")})
+			Locations: q["paths"], ItemID: "lib-" + q.Get("name")})
 		w.WriteHeader(http.StatusNoContent)
 	case route == "POST /Library/VirtualFolders/Paths":
 		name, _ := body["Name"].(string)
@@ -184,8 +191,12 @@ func (f *fakeJellyfin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	case route == "GET /Items":
-		n, ok := f.items[r.URL.Query().Get("ParentId")]
-		if !ok {
+		parent := r.URL.Query().Get("ParentId")
+		n, ok := f.items[parent]
+		if parent == "" {
+			// Like Jellyfin, no parent means every library.
+			n = 64
+		} else if !ok {
 			n = 3
 		}
 		writeJSON(w, map[string]any{"TotalRecordCount": n})
@@ -697,6 +708,7 @@ func TestPortalLibraries(t *testing.T) {
 	h := newHarness(t)
 	h.svc.lanURLs = func() []string { return []string{"http://harbor.local/", "http://192.168.1.20/"} }
 	h.start()
+	h.fake.items = map[string]int{"lib-Movies": 42, "lib-TV": 7, "lib-Music": 0, "lib-Audiobooks": 0}
 	mux := http.NewServeMux()
 	h.svc.MountPortal(mux, "/api/v1", func(context.Context) (bool, string, error) { return true, "", nil },
 		func(section, reason string) error { return problem.New(503, "section_unavailable", reason) })
@@ -721,12 +733,15 @@ func TestPortalLibraries(t *testing.T) {
 	}
 	kinds := map[string]string{}
 	urls := map[string]string{}
+	counts := map[string]int{}
 	for _, l := range out.Libraries {
 		kinds[l.Title] = l.Kind
 		urls[l.Title] = l.URL
-		if l.ItemCount != 3 {
-			t.Errorf("library %+v", l)
-		}
+		counts[l.Title] = l.ItemCount
+	}
+	// Each library counts only its own titles.
+	if !maps.Equal(counts, map[string]int{"Movies": 42, "TV": 7, "Music": 0, "Audiobooks": 0}) {
+		t.Errorf("counts = %v", counts)
 	}
 	if kinds["Movies"] != "videos" || kinds["TV"] != "videos" || kinds["Music"] != "music" || kinds["Audiobooks"] != "books" {
 		t.Fatalf("kinds = %v", kinds)

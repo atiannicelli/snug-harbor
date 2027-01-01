@@ -275,7 +275,7 @@ func (s *Service) libraryCounts(ctx context.Context, key string) []LibraryCount 
 		return out
 	}
 	for _, f := range fs {
-		out = append(out, LibraryCount{ID: f.SupplyID, Name: f.Name, Kind: f.CollectionType, ItemCount: s.itemCount(ctx, key, f.SupplyID)})
+		out = append(out, LibraryCount{ID: f.ItemID, Name: f.Name, Kind: f.CollectionType, ItemCount: s.itemCount(ctx, key, f.ItemID)})
 	}
 	return out
 }
