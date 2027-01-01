@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How snug is your harbor? Levels of readiness for Snug Harbor</title>
+<meta name="description" content="From a Mac mini on a shelf to solar panels, radios and a box in a bunker: what each level of preparation keeps working, what it costs and what it takes.">
+<link rel="canonical" href="https://atiannicelli.github.io/snug-harbor/readiness.html">
+<link rel="icon" type="image/png" href="images/icon.png">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How snug is your harbor?">
+<meta property="og:description" content="Seven levels of readiness for an offline library at home, from a Mac mini to a bunker.">
+<meta property="og:url" content="https://atiannicelli.github.io/snug-harbor/readiness.html">
+<meta property="og:image" content="https://atiannicelli.github.io/snug-harbor/images/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="images/icon.png" alt="" width="36" height="36"><strong>Snug Harbor</strong></a>
+    <nav>
+      <a href="./#how">How it works</a>
+      <a class="keep" href="readiness.html" aria-current="page">How ready?</a>
+      <a href="https://github.com/atiannicelli/snug-harbor">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>How snug is your harbor?</h1>
+    <p class="lead">Snug Harbor keeps working when the internet goes down. Whether it keeps working through a power cut, a
+      long blackout or stranger trouble depends on what you put around it. Here are the levels, from a Mac on a shelf to
+      a box in a bunker.</p>
+    <p class="note">Each level adds to the one before, and each is worth having on its own. Most homes stop at level 2 or 3.</p>
+  </div>
+
+  <section id="glance">
+    <h2>At a glance</h2>
+    <div class="card scroll" tabindex="0" role="region" aria-label="What each level keeps working">
+      <table class="matrix">
+        <caption>What keeps working, level by level. Each level includes the ones above it.</caption>
+        <thead>
+          <tr><th scope="col">Level</th><th scope="col">Internet down</th><th scope="col">Power out for an hour</th><th scope="col">Power out for days</th><th scope="col">Grid down for weeks</th><th scope="col">Phones down</th><th scope="col">Storm hits the house</th><th scope="col">EMP</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><a href="#moored">1. Moored</a></th><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+          <tr><th scope="row"><a href="#battened">2. Battened down</a></th><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+          <tr><th scope="row"><a href="#provisioned">3. Provisioned</a></th><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">A day or two</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+          <tr><th scope="row"><a href="#sail">4. Under sail</a></th><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">If it's sunny</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+          <tr><th scope="row"><a href="#hailing">5. Hailing distance</a></th><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">If it's sunny</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+          <tr><th scope="row"><a href="#below">6. Below the waterline</a></th><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">If it's sunny</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">Partly</td></tr>
+          <tr><th scope="row"><a href="#locker">7. Davy Jones' locker</a></th><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">If it's sunny</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">The spares</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="budget">
+    <h2>First, the power budget</h2>
+    <div class="card">
+      <p style="margin-top: 0">Everything below depends on how much power you need to keep going. Snug Harbor is light.
+        Apple measures a Mac mini with an M4 chip at <strong>4 W at rest and 65 W flat out</strong>, and one with an M4 Pro
+        at 5 W and 140 W. It runs flat out only while the AI writes an answer.</p>
+      <p>Add the Wi-Fi router, because nobody can reach the Mac without it, and the drive. Routers and SSDs usually draw
+        a few watts to a few tens of watts each. <strong>Plan on about 30 W on average</strong>, or roughly
+        <strong>0.75 kWh a day</strong>, and check your own with a plug-in power meter.</p>
+    </div>
+  </section>
+
+  <section id="levels">
+    <h2>The levels</h2>
+    <ol class="levels">
+
+      <li class="card level" id="moored">
+        <div class="level-head"><span class="badge" aria-hidden="true">1</span><div><h3>Moored</h3><p>A Mac mini with Snug Harbor and a set downloaded</p></div></div>
+        <dl class="facts">
+          <div><dt>What you add</dt><dd>A Mac that can stay on, with Apple silicon and macOS 26 or later. Snug Harbor is free.</dd></div>
+          <div><dt>What keeps working</dt><dd>Your library, maps and AI on every phone and computer on your Wi-Fi, through an outage at your internet provider, a cut cable or a wider internet failure.</dd></div>
+          <div><dt>What stops it</dt><dd>A power cut turns off the Mac and the router.</dd></div>
+          <div><dt>Snug Harbor's part</dt><dd>It shares by itself when it sees your internet go down. Its setup checklist makes the Mac start again on its own when the power comes back, and mount its drives before anyone logs in.</dd></div>
+        </dl>
+      </li>
+
+      <li class="card level" id="battened">
+        <div class="level-head"><span class="badge" aria-hidden="true">2</span><div><h3>Battened down</h3><p>A battery backup (UPS) for the Mac, the drive and the router</p></div></div>
+        <dl class="facts">
+          <div><dt>What you add</dt><dd>A desktop UPS, roughly $100–$300, that connects to the Mac with a USB cable.</dd></div>
+          <div><dt>What keeps working</dt><dd>Everything, through flickers and power cuts of minutes to an hour or more. The maker's runtime chart shows how long yours lasts at about 30 W. The UPS also takes the hit from power surges.</dd></div>
+          <div><dt>What stops it</dt><dd>A cut that outlasts the battery.</dd></div>
+          <div><dt>Snug Harbor's part</dt><dd>macOS sees a UPS that reports over USB. Snug Harbor's checklist sets the Mac to shut down cleanly at 20% battery or 10 minutes left, and to start again when the power returns.</dd></div>
+        </dl>
+        <p class="tip">Plug the router into the battery side of the UPS, not just the surge side. The batteries in most UPS units need replacing every three to five years.</p>
+      </li>
+
+      <li class="card level" id="provisioned">
+        <div class="level-head"><span class="badge" aria-hidden="true">3</span><div><h3>Provisioned</h3><p>A portable power station: a large lithium battery with ordinary outlets</p></div></div>
+        <dl class="facts">
+          <div><dt>What you add</dt><dd>A power station of 1–2 kWh, roughly $300–$1,000. Choose one with a pure sine wave output.</dd></div>
+          <div><dt>What keeps working</dt><dd>Everything, for about a day per kWh. At 30 W, plus the 10 W or so the power station's own inverter uses, 1 kWh lasts around 20 hours.</dd></div>
+          <div><dt>What stops it</dt><dd>A blackout longer than the battery, unless you can recharge it.</dd></div>
+          <div><dt>Snug Harbor's part</dt><dd>Nothing new. Keep the UPS: plug it into the power station. It covers the moment the power station switches over, and it still tells the Mac when to shut down, which most power stations can't.</dd></div>
+        </dl>
+        <p class="tip">Test it before you need it: pull the plug on the wall and see whether the Mac and router stay on.</p>
+      </li>
+
+      <li class="card level" id="sail">
+        <div class="level-head"><span class="badge" aria-hidden="true">4</span><div><h3>Under sail</h3><p>Solar panels that recharge the power station</p></div></div>
+        <dl class="facts">
+          <div><dt>What you add</dt><dd>About 350–400 W of panels, roughly $400–$1,500 more, and a power station big enough for a night and a cloudy day (2 kWh or more).</dd></div>
+          <div><dt>How much it makes</dt><dd>A panel makes about its rated watts for each hour of full sun, less around 25% in losses. With four hours of full sun, 350 W of panels makes about 1 kWh a day. In winter or under cloud, expect half of that or less.</dd></div>
+          <div><dt>What keeps working</dt><dd>Everything, for as long as the sun keeps up. That covers the long grid failures that severe solar storms can cause. NOAA lists a nine-hour blackout in Canada in 1989, along with a damaged transformer.</dd></div>
+          <div><dt>What stops it</dt><dd>A run of dark days, and a battery too small to bridge them.</dd></div>
+        </dl>
+        <p class="tip">Rooftop solar that feeds the grid normally switches off in a blackout, to keep line workers safe. It powers your house in an outage only if it has a battery or a backup mode. A generator works too, but only outdoors: <a href="https://www.ready.gov/power-outages">never run one inside</a>, because of carbon monoxide.</p>
+      </li>
+
+      <li class="card level" id="hailing">
+        <div class="level-head"><span class="badge" aria-hidden="true">5</span><div><h3>Hailing distance</h3><p>Radios, for when the phone network is down too</p></div></div>
+        <p>Snug Harbor shares over your Wi-Fi, so it reaches as far as your Wi-Fi does. Radios have two different jobs
+          here.</p>
+        <h4>Reach the neighbours with Wi-Fi</h4>
+        <p>An outdoor access point, or a point-to-point Wi-Fi link to a house down the street, brings the portal to people
+          next door. Radios can't: a Meshtastic radio at its standard setting moves about 1 kilobit a second, so the portal's
+          first page alone would take around half an hour. Anyone you let onto your network can also see your other devices on it.</p>
+        <h4>Talk when phones are down</h4>
+        <div class="scroll" tabindex="0" role="region" aria-label="Radio options">
+          <table>
+            <thead><tr><th scope="col">Radio</th><th scope="col">Licence (US)</th><th scope="col">What you send</th><th scope="col">Reach</th><th scope="col">Cost, roughly</th></tr></thead>
+            <tbody>
+              <tr><td>FRS walkie-talkies</td><td>None</td><td>Voice</td><td>A mile or so</td><td>$30–$60 a pair</td></tr>
+              <tr><td>Meshtastic</td><td>None, in the 902–928 MHz band</td><td>Text messages and locations, relayed radio to radio</td><td>A few km, much farther from high ground</td><td>$30–$100 a radio</td></tr>
+              <tr><td>GMRS</td><td>$35 for 10 years, no exam, covers your immediate family</td><td>Voice</td><td>1–2 miles handheld, up to about 20 through a repeater</td><td>$30–$60 a radio</td></tr>
+              <tr><td>Amateur (ham)</td><td>A 35-question exam and a $35 fee, for 10 years</td><td>Voice, text and data</td><td>Local and repeaters; across the world on HF with a General licence</td><td>From $30 for a handheld</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tip">Add a battery AM/FM radio with the NOAA weather band. It's the cheapest way to hear what's happening outside. The Sloop, Schooner and Ark sets already include the Amateur Radio Q&amp;A, and a later version of Snug Harbor adds Meshtastic firmware and apps and the US amateur licence database, so you can set up and look up radios offline.</p>
+      </li>
+
+      <li class="card level silly" id="below">
+        <div class="level-head"><span class="badge" aria-hidden="true">6</span><div><h3>Below the waterline</h3><p>The bunker. We did say this would get silly.</p></div></div>
+        <dl class="facts">
+          <div><dt>What you add</dt><dd>A storm cellar, a basement room or a real bunker. If you have to ask what it costs…</dd></div>
+          <div><dt>What keeps working</dt><dd>Everything, through a tornado, a hurricane or anything else that knocks houses down.</dd></div>
+          <div><dt>The catch</dt><dd>Wi-Fi doesn't go through earth and concrete. Run an Ethernet cable to an access point above ground, or everyone has to come downstairs to use it.</dd></div>
+          <div><dt>Keep it dry</dt><dd>Apple rates the Mac mini for 10–35 °C (50–95 °F) and up to 90% humidity without condensation. Damp basements aren't kind to electronics, and a dehumidifier needs power of its own.</dd></div>
+        </dl>
+        <p class="tip">The good news: even flat out, an M4 Pro Mac mini gives off about as much heat as two old 75-watt light bulbs (140 W, or 478 BTU an hour, says Apple). The people will warm the room more than the computer will.</p>
+      </li>
+
+      <li class="card level silly" id="locker">
+        <div class="level-head"><span class="badge" aria-hidden="true">7</span><div><h3>Davy Jones' locker</h3><p>A metal box against an electromagnetic pulse (EMP)</p></div></div>
+        <p>An EMP is a burst of energy from a nuclear explosion high in the atmosphere, or from specialised weapons. CISA,
+          the US infrastructure security agency, calls it low-probability but high-consequence: it could damage the power
+          grid and unprotected electronics across a region.</p>
+        <dl class="facts">
+          <div><dt>What a box can't do</dt><dd>Protect anything plugged into the wall or an antenna. Your running Mac, your router and your solar panels are all connected to wires, and that's how an EMP gets in.</dd></div>
+          <div><dt>What it can do</dt><dd>Protect spares, unplugged, inside. A second drive with a copy of your library. A Meshtastic radio. A handheld radio. A folding solar panel. And, if you're committed, a second Mac mini.</dd></div>
+          <div><dt>How</dt><dd>A metal container with a metal lid that closes tightly, such as a galvanised steel can. Line it with cardboard so nothing touches the metal. Seal the seam with metal tape.</dd></div>
+          <div><dt>A rough test</dt><dd>Put a phone inside, close the lid and call it. If it rings, signals get in. If it doesn't, that proves only that it blocks phone signals, not that it would survive an EMP.</dd></div>
+        </dl>
+        <p class="tip">A solar storm is a different thing. It threatens long power lines and the grid's transformers, not small electronics unplugged from them, which is why <a href="#sail">level 4</a> matters more for it than this box does.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section id="storage">
+    <h2>Where the library lives</h2>
+    <p>Power keeps Snug Harbor running. Storage decides whether the library survives a broken drive. You can't download
+      a new copy while the internet is down, so the copy you have is the one that counts.</p>
+    <div class="card scroll" tabindex="0" role="region" aria-label="Storage options">
+      <table>
+        <thead><tr><th scope="col">Setup</th><th scope="col">Room for</th><th scope="col">If something breaks</th><th scope="col">Good to know</th></tr></thead>
+        <tbody>
+          <tr><td>The Mac's own disk</td><td>The smallest set (about 56 GB)</td><td>If the Mac dies, the library goes with it.</td><td>Simplest, and nothing extra to power.</td></tr>
+          <tr><td>One external drive</td><td>Any set, up to 8 TB</td><td>If the Mac dies, plug the drive into another Mac with Snug Harbor and choose Adopt. If the drive dies, the library waits for the internet.</td><td>SSDs are quicker and use less power. Hard drives are cheaper for films and big archives.</td></tr>
+          <tr><td>Two drives, one kept unplugged</td><td>Any set</td><td>Survives a dead drive, a power surge and, in the metal box, an EMP.</td><td>Copy the main drive to the spare now and then with a disk-cloning app. Snug Harbor doesn't do this for you yet.</td></tr>
+          <tr><td>A network drive (NAS)</td><td>Not the library</td><td>Snug Harbor needs a drive connected to the Mac, so it won't keep its library on a NAS.</td><td>A NAS is still a good home for family files and photo backups. It's one more box to keep on the battery.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="sources">
+    <h2>Where these numbers come from</h2>
+    <div class="card">
+      <ul class="sources">
+        <li>Apple: <a href="https://support.apple.com/en-us/103253">Mac mini power consumption and thermal output</a> and <a href="https://support.apple.com/en-us/121555">Mac mini (2024) technical specifications</a></li>
+        <li>Meshtastic: <a href="https://meshtastic.org/docs/introduction/">introduction</a> and <a href="https://meshtastic.org/docs/overview/radio-settings/">radio settings and data rates</a></li>
+        <li>FCC: <a href="https://www.fcc.gov/wireless/bureau-divisions/mobility-division/general-mobile-radio-service-gmrs">General Mobile Radio Service (GMRS)</a></li>
+        <li>ARRL: <a href="https://www.arrl.org/getting-licensed">getting an amateur radio licence</a></li>
+        <li>NOAA Space Weather Prediction Center: <a href="https://www.swpc.noaa.gov/impacts/electric-power-transmission">space weather and the power grid</a></li>
+        <li>CISA: <a href="https://www.cisa.gov/topics/risk-management/electromagnetic-pulse-and-geomagnetic-disturbance">electromagnetic pulse</a></li>
+        <li>Ready.gov: <a href="https://www.ready.gov/power-outages">power outages</a></li>
+      </ul>
+      <p class="note">Prices are rough US figures from early 2027, and the radio rules are for the US; other countries differ.
+        This page isn't electrical, radio or legal advice. Follow the manuals, your local building codes and your
+        country's radio rules.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Snug Harbor is free and open source. <a href="./">Back to the home page</a>.</div>
+</footer>
+</body>
+</html>
