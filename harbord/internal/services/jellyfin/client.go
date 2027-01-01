@@ -145,11 +145,12 @@ func (s *Service) setPassword(ctx context.Context, key, userID, password string)
 	return s.call(ctx, http.MethodPost, "/Users/"+url.PathEscape(userID)+"/Password", nil, key, body, nil)
 }
 
+// virtualFolder is a library in Jellyfin's GET /Library/VirtualFolders. The names are Jellyfin's, not Snug Harbor's.
 type virtualFolder struct {
 	Name           string   `json:"Name"`
 	CollectionType string   `json:"CollectionType"`
 	Locations      []string `json:"Locations"`
-	SupplyID       string   `json:"SupplyId"`
+	ItemID         string   `json:"ItemId"`
 }
 
 func (s *Service) virtualFolders(ctx context.Context, key string) ([]virtualFolder, error) {
@@ -160,6 +161,10 @@ func (s *Service) virtualFolders(ctx context.Context, key string) ([]virtualFold
 
 // itemCount returns how many items a library holds, or 0 if Jellyfin can't say.
 func (s *Service) itemCount(ctx context.Context, key, parentID string) int {
+	// Without a parent, /Items counts every library.
+	if parentID == "" {
+		return 0
+	}
 	var out struct {
 		TotalRecordCount int `json:"TotalRecordCount"`
 	}

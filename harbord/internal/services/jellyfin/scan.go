@@ -66,7 +66,7 @@ func (s *Service) scanNewFiles(ctx context.Context) {
 	for _, lib := range libraries {
 		dir := filepath.Join(media, lib.Folder)
 		i := slices.IndexFunc(have, func(f virtualFolder) bool { return slices.Contains(f.Locations, dir) })
-		if i < 0 || s.hasItems(ctx, st.APIKey, have[i].SupplyID) {
+		if i < 0 || s.hasItems(ctx, st.APIKey, have[i].ItemID) {
 			delete(s.filesSeen, dir)
 			continue
 		}
@@ -93,6 +93,10 @@ func (s *Service) scanNewFiles(ctx context.Context) {
 // hasItems reports whether Jellyfin has found anything in a library. It reports true if Jellyfin can't say, so the
 // library is left alone.
 func (s *Service) hasItems(ctx context.Context, key, libraryID string) bool {
+	// Without an id /Items would answer for every library, so don't count it as empty.
+	if libraryID == "" {
+		return true
+	}
 	var out struct {
 		TotalRecordCount int `json:"TotalRecordCount"`
 	}

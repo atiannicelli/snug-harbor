@@ -31,7 +31,7 @@ function Libraries({ libraries }: { libraries: MediaLibrary[] }) {
               <Icon name={kind.icon} size={22} />
               <span class="list-body">
                 <span class="list-title">{lib.title}</span>
-                <span class="list-meta"> · {pluralize(lib.item_count, kind.one)}</span>
+                <span class="list-meta"> · {lib.item_count ? pluralize(lib.item_count, kind.one) : 'nothing here yet'}</span>
               </span>
             </a>
           </li>
