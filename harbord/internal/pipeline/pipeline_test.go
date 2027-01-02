@@ -681,6 +681,54 @@ func TestStowThenResupply(t *testing.T) {
 	}
 }
 
+// A failed retire must not untrack the old version: PreviousPath stays set so the orphaned
+// directory remains visible to cleanup instead of silently stranding its bytes (issue #76).
+// A successful retire still clears it.
+func TestRetireKeepsPreviousPathWhenDeletionFails(t *testing.T) {
+	undeletable := filepath.Join("zim", "store", strings.Repeat("x", 300)) // RemoveAll errors: name too long
+	for _, tc := range []struct {
+		name     string
+		prevDock string
+		prevPath string
+		want     string // PreviousPath after retire
+	}{
+		{"delete fails", "vol1", undeletable, undeletable},
+		{"dock offline", "vol-gone", filepath.Join("zim", "store", "v1"), filepath.Join("zim", "store", "v1")},
+		{"delete succeeds", "vol1", filepath.Join("zim", "store", "v1"), ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t)
+			id := h.addEntry("wiki", "vol1")
+			// The parent must exist for the over-long name to make RemoveAll fail rather than
+			// report the path already gone.
+			if err := os.MkdirAll(filepath.Join(h.root, "zim", "store"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if tc.want == "" {
+				if err := os.MkdirAll(filepath.Join(h.root, tc.prevPath), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := h.p.UpdateEntry(h.ctx, id, func(e *model.StoreEntry) error {
+				e.Internal.Path = filepath.Join("zim", "store", "v2")
+				e.Internal.PreviousPath = tc.prevPath
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+			hd := &handle{doc: jobDoc{Job: model.Job{ID: "job-retire", StoreID: id}}}
+			sw := &swap{
+				Prev: served{DockID: tc.prevDock, Path: tc.prevPath},
+				Next: served{DockID: "vol1", Path: filepath.Join("zim", "store", "v2")},
+			}
+			h.p.retire(h.ctx, hd, nil, h.ad, nil, sw)
+			if got := h.entry(id).Internal.PreviousPath; got != tc.want {
+				t.Errorf("PreviousPath after retire = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestUpToDateAndForce(t *testing.T) {
 	h := newHarness(t)
 	h.start()
