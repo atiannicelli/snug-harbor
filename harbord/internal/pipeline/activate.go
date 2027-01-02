@@ -254,40 +254,51 @@ func (p *Pipeline) rollback(ctx context.Context, h *handle, it *manifest.Supply,
 	p.setState(h, func(s *jobState) { s.Swap, s.Changed = nil, false })
 }
 
-// retire deletes the previous version once the new one is healthy.
+// retire deletes the previous version once the new one is healthy. PreviousPath is cleared only when the
+// previous version is actually gone (or there was nothing to delete): if deletion fails or its dock is offline,
+// the entry keeps pointing at the old version so it stays tracked instead of becoming an invisible orphan.
 func (p *Pipeline) retire(ctx context.Context, h *handle, it *manifest.Supply, a core.Adapter, env *core.Env, sw *swap) {
 	id := h.doc.StoreID
+	retired := true
 	if ext, ok := a.(core.ExternalStore); ok {
 		if sw.Prev.Version != nil && (deref(sw.Prev.Version) != deref(sw.Next.Version) || sw.Prev.Variant != sw.Next.Variant) {
-			if req, err := p.request(it, sw.Prev.Variant, sw.Prev.Params); err == nil {
-				if err := ext.RemoveVersion(ctx, env, req, *sw.Prev.Version); err != nil {
-					p.logf(h.doc.ID, "warn", "Couldn't remove the previous version: %v", err)
-				}
+			req, err := p.request(it, sw.Prev.Variant, sw.Prev.Params)
+			if err != nil {
+				retired = false
+				p.logf(h.doc.ID, "warn", "Couldn't remove the previous version: %v", err)
+			} else if err := ext.RemoveVersion(ctx, env, req, *sw.Prev.Version); err != nil {
+				retired = false
+				p.logf(h.doc.ID, "warn", "Couldn't remove the previous version: %v", err)
 			}
 		}
 	} else if sw.Prev.Path != "" && !sameLocation(sw.Prev, sw.Next) {
 		if root, ok := p.cfg.Docks.Root(sw.Prev.DockID); ok {
 			dir := filepath.Join(root, sw.Prev.Path)
 			if err := os.RemoveAll(dir); err != nil {
-				p.logf(h.doc.ID, "warn", "Couldn't delete the previous version: %v", err)
+				retired = false
+				p.logf(h.doc.ID, "warn", "Couldn't delete the previous version; it stays tracked for cleanup: %v", err)
 			} else {
 				p.logf(h.doc.ID, "info", "Deleted the previous version.")
-			}
-			if sw.Prev.DockID != sw.Next.DockID {
-				_ = docks.UpdateInventory(root, func(m *docks.Inventory) error {
-					delete(m.Entries, id)
-					return nil
-				})
-				if parent := filepath.Dir(dir); filepath.Base(parent) == id {
-					_ = os.Remove(parent)
+				if sw.Prev.DockID != sw.Next.DockID {
+					_ = docks.UpdateInventory(root, func(m *docks.Inventory) error {
+						delete(m.Entries, id)
+						return nil
+					})
+					if parent := filepath.Dir(dir); filepath.Base(parent) == id {
+						_ = os.Remove(parent)
+					}
 				}
 			}
 		} else {
-			p.logf(h.doc.ID, "warn", "The previous version's dock is offline; its files were not deleted.")
+			retired = false
+			p.logf(h.doc.ID, "warn", "The previous version's dock is offline; its files were not deleted and stay tracked for cleanup.")
 		}
 	}
+	if !retired {
+		return
+	}
 	_, _ = p.UpdateEntry(ctx, id, func(x *model.StoreEntry) error {
-		if x.Internal.PreviousPath == "" {
+		if x.Internal.PreviousPath == "" || x.Internal.PreviousPath != sw.Prev.Path {
 			return errUnchanged
 		}
 		x.Internal.PreviousPath = ""
